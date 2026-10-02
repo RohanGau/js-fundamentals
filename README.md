@@ -17,85 +17,108 @@ npm test              # run all tests once
 npm run test:watch    # re-run tests on every file save
 ```
 
-### Run in browser
+### Practice in the browser
 
 ```bash
-npm run serve         # builds + opens playground at http://localhost:3000
+npm run dev           # Vite playground on :3000 + Vitest UI on :51204
 ```
 
-Or manually:
+One tab is the whole loop. The page **auto-discovers everything under `src/`** -- create a
+file, hit save, and it appears in the sidebar with no registration anywhere. For each topic
+you get four tabs:
 
-```bash
-npm run build
-npx http-server -p 3000
-# open http://localhost:3000/playground/index.html
-```
+| Tab | Source |
+|---|---|
+| **Problem** | the leading `/** … */` block and any trailing `//` notes in the file itself |
+| **Code** | the file's source |
+| **Output** | its `.demo.ts` sidecar, or an auto-generated form over its exports |
+| **Tests** | live pass/fail from the real Vitest run, plus the full Vitest UI |
+
+Vite compiles TypeScript on the fly, so there is **no build step** -- edit `src/`, save, and
+the page re-runs the demo. `npm run serve` starts the app alone, without the test runner.
 
 ### Other commands
 
 ```bash
-npm run check         # type-check only (no build output)
-npm run build         # compile TypeScript to dist/
+npm run check         # type-check both projects (library + playground/demos/tests)
+npm run build         # compile src/ to dist/ (library build; the playground never needs it)
 npm run clean         # remove dist/
+npm run test:ui       # Vitest UI alone, without the playground
+npm run dev:app       # playground alone, without the test runner
 ```
 
 ## Project Structure
 
 ```
-src/
-├── polyfills/        # Array, Promise, utility polyfills
-│   ├── arrayMap.ts
-│   ├── arrayFilter.ts
-│   ├── arrayReduce.ts
-│   ├── promiseAll.ts
-│   ├── promiseAny.ts
-│   ├── classNames.ts
-│   └── flatten.ts
-├── core/             # Core JS patterns
-│   ├── debounce.ts
-│   ├── throttle.ts
-│   ├── curry.ts
-│   ├── deepClone.ts
-│   ├── dataMerge.ts
-│   ├── generatorExamples.ts
-│   └── promiseAllDemo.ts
-├── __tests__/        # Vitest test suites
-│   ├── arrayPolyfills.test.ts
-│   ├── promisePolyfills.test.ts
-│   ├── classNames.test.ts
-│   └── flatten.test.ts
-└── index.ts          # barrel export
+src/                       # the library -- this is what builds to dist/
+├── polyfills/             # arrayMap, arrayFilter, arrayReduce, classNames,
+│   │                      #   flatten, promiseAll, promiseAny
+│   ├── flatten.ts         #   implementation
+│   └── flatten.demo.ts    #   runnable examples for the Output tab (optional)
+├── core/                  # debounce, throttle, curry, deepClone, deepEqual,
+│                          #   dataMerge, generatorExamples
+├── __tests__/             # <topic>.test.ts -- one file per topic
+└── index.ts               # barrel export
 
-playground/
-└── index.html        # browser demo (uses dist/)
+playground/                # dev-only React app; never built or deployed
+├── registry.ts            # import.meta.glob auto-discovery -- the core of it
+├── demo.ts                # the .demo.ts contract + the case runner
+├── inspect.ts             # value renderer (handles cycles, Map/Set, Symbols)
+├── doc.ts                 # pulls the problem statement out of source comments
+├── introspect.ts          # the no-demo fallback: exports -> a runnable form
+├── testReport.ts          # reads Vitest's JSON report for per-topic badges
+└── App.tsx                # sidebar + tabs
 ```
 
 ## How to Add a New Topic
 
-1. Create your implementation:
+Only step 1 is required. The page updates live after each step -- no restart.
+
+**1. The implementation** -- this alone makes the topic appear in the sidebar.
 
 ```bash
-# For a polyfill
-touch src/polyfills/myTopic.ts
-
-# For a core concept
-touch src/core/myTopic.ts
+touch src/core/myTopic.ts        # or src/polyfills/myTopic.ts
 ```
 
-2. Write your test:
+With no demo yet, the Output tab introspects your exports and gives you a form plus a
+free-form expression box, so a brand-new file is immediately runnable.
+
+**2. A problem statement** -- just write comments. A leading `/** … */` block becomes the
+Problem tab; trailing `//` lines are rendered as markdown, so long-form notes with headings
+and fenced code work.
+
+**3. Curated examples** (optional):
+
+```bash
+touch src/core/myTopic.demo.ts
+```
+
+```ts
+import { defineDemo } from "@pg/demo";
+import { myTopic } from "./myTopic.js";
+
+export default defineDemo({
+  cases: [
+    { label: "the basic case", run: () => myTopic(1, 2) },
+
+    // ctx.log/wait/elapsed build a t=-stamped timeline -- this is how the
+    // debounce and throttle demos show *when* things fire, not just how often.
+    { label: "timing", async run({ log, wait }) { log("start"); await wait(50); } },
+
+    // expected throws render as a pass, not a failure
+    { label: "rejects bad input", throws: true, run: () => myTopic(null) },
+  ],
+});
+```
+
+**4. Tests:**
 
 ```bash
 touch src/__tests__/myTopic.test.ts
 ```
 
-3. Run tests:
-
-```bash
-npm run test:watch
-# edit & save files -- tests re-run automatically
-```
-
-That's it. Write code, test it, move on.
+Named `<topic>.test.ts`, they bind to the topic automatically and drive its sidebar badge.
+Differently-named files are still matched by scanning their imports.
 
 ## What's Covered
 
@@ -104,15 +127,17 @@ That's it. Write code, test it, move on.
 | **Array Polyfills** | `map`, `filter`, `reduce` |
 | **Promise Polyfills** | `Promise.all`, `Promise.any` |
 | **Utilities** | `classNames`, `flatten` |
-| **Core Patterns** | `debounce`, `throttle`, `curry`, `deepClone` |
+| **Core Patterns** | `debounce`, `throttle`, `curry`, `deepClone`, `deepEqual` |
 | **Advanced** | generators, data merge |
+
+Every topic above has a `.demo.ts` sidecar and a test suite.
 
 ## Tech
 
-- TypeScript (strict mode)
-- ESM modules
-- Vitest for testing
-- No framework dependencies
+- TypeScript (strict mode), ESM modules
+- Vite + React for the playground (dev-only; no build step, never deployed)
+- Vitest for testing, with its UI proxied into the playground
+- The library itself (`src/`, what ships to `dist/`) has **zero runtime dependencies**
 
 ## License
 

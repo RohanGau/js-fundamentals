@@ -1,0 +1,40 @@
+{
+  // Playground-only program. Lives inside playground/ (not at the repo root) so that
+  // tsserver resolves it by walking up from App.tsx -- otherwise VS Code would pick the
+  // root tsconfig.json, which has no `jsx` setting, and red-squiggle every JSX tag.
+  //
+  // The root tsconfig.json stays on NodeNext and remains the thing that gates `npm run build`.
+  // This program uses bundler resolution; the mismatch is benign because NodeNext is the
+  // stricter of the two, so a bad import in src/ fails the library build first.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+
+    // The playground imports ../src/foo.ts *with* the extension. TS only permits an explicit
+    // .ts specifier when it emits nothing -- hence noEmit, which is correct here since Vite
+    // does the bundling.
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+
+    // Makes tsc reject the constructs esbuild's per-file transform cannot handle.
+    "isolatedModules": true,
+    "moduleDetection": "force",
+
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "strict": true,
+
+    // vite/client is what makes import.meta.glob and ?raw typecheck.
+    "types": ["vite/client"],
+
+    "paths": { "@pg/*": ["./*"] }
+  },
+  // Everything that does NOT ship: the playground itself, the demo sidecars, and the
+  // tests (all three are excluded from the root tsconfig, which builds dist/).
+  "include": ["**/*.ts", "**/*.tsx", "../src/**/*.demo.ts", "../src/**/*.test.ts"]
+}

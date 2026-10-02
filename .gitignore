@@ -27,3 +27,4 @@ coverage/
 
 # Misc
 *.tgz
+playground/.vitest-report.json

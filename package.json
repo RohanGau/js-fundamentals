@@ -10,11 +10,14 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "check": "tsc -p tsconfig.json --noEmit",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p playground/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "clean": "rm -rf dist",
-    "serve": "npm run build && npx http-server -p 3000 -o /playground/index.html"
+    "serve": "vite",
+    "dev": "concurrently -k --restart-tries 3 --restart-after 1000 -n app,tests -c cyan,magenta \"npm:dev:app\" \"npm:test:ui\"",
+    "dev:app": "vite",
+    "test:ui": "vitest --ui --watch --open=false --api.port=51204 --api.strictPort --reporter=default --reporter=json --outputFile=playground/.vitest-report.json"
   },
   "repository": {
     "type": "git",
@@ -30,8 +33,17 @@
   "devDependencies": {
     "@types/jsdom": "^27.0.0",
     "@types/node": "^25.2.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "@vitest/ui": "^4.0.18",
+    "concurrently": "^10.0.5",
     "jsdom": "^28.0.0",
+    "marked": "^14.1.4",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "typescript": "^5.9.3",
+    "vite": "^7.3.1",
     "vitest": "^4.0.18"
   }
 }
