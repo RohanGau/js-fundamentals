@@ -21,7 +21,9 @@ function debounce<TArgs extends unknown[]>( // <TArgs extends unknown[]> — Var
   // What it is: ReturnType<T> extracts whatever type setTimeout returns in the active TypeScript environment (number in browsers, NodeJS.Timeout in Node.js).
   // How to explain it: "Hardcoding number breaks in Node.js environments where @types/node defines setTimeout as returning NodeJS.Timeout. ReturnType<typeof setTimeout> makes the utility portable across browser, Node, and test runners." 
 
-  if(timeoutId !== null) return clearTimeout(timeoutId);
+  if (timeoutId !== null) {
+    clearTimeout(timeoutId);
+  }
 
   const debounced = function(
     this: unknown, // this: unknown — Explicit this Context Parameter

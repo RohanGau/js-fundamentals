@@ -51,4 +51,33 @@ describe("debounce", () => {
     vi.advanceTimersByTime(50);
     expect(spy).toHaveBeenCalledTimes(2);
   });
+
+  it("cancels a pending trailing invocation via .cancel() and allows later calls", () => {
+    const spy = vi.fn();
+    const d = debounce(spy, 100);
+
+    d("stale");
+    vi.advanceTimersByTime(50);
+    d.cancel();
+    vi.advanceTimersByTime(100);
+
+    expect(spy).not.toHaveBeenCalled();
+
+    d("fresh");
+    vi.advanceTimersByTime(100);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith("fresh");
+  });
+
+  it("defaults wait to 0ms when omitted", () => {
+    const spy = vi.fn();
+    const d = debounce(spy);
+
+    d("x");
+    d("y");
+    expect(spy).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(0);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith("y");
+  });
 });

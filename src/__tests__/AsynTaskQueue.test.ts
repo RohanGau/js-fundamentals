@@ -58,8 +58,10 @@ describe("AsyncTaskQueue", () => {
     queue.queueTask(task2);
     queue.queueTask(task3);
 
-    // Only task1 has started at t = 0
+    // Only task1 has started at t = 0; task2 & task3 are pending
     expect(events).toEqual(["start:1"]);
+    expect(queue.runningCount).toBe(1);
+    expect(queue.pendingCount).toBe(2);
 
     await vi.advanceTimersByTimeAsync(2999);
     expect(events).toEqual(["start:1"]);
@@ -67,16 +69,22 @@ describe("AsyncTaskQueue", () => {
     // task1 resolves at 3000ms -> task2 starts immediately
     await vi.advanceTimersByTimeAsync(1);
     expect(events).toEqual(["start:1", "end:1", "start:2"]);
+    expect(queue.runningCount).toBe(1);
+    expect(queue.pendingCount).toBe(1);
     expect(logSpy).toHaveBeenCalledWith("Task completed with result:", "Task 1 completed");
 
     // task2 rejects at +100ms -> error logged, task3 starts immediately
     await vi.advanceTimersByTimeAsync(100);
     expect(events).toEqual(["start:1", "end:1", "start:2", "end:2", "start:3"]);
+    expect(queue.runningCount).toBe(1);
+    expect(queue.pendingCount).toBe(0);
     expect(logSpy).toHaveBeenCalledWith("Error executing task", "Task 2 rejected");
 
     // task3 resolves at +1000ms
     await vi.advanceTimersByTimeAsync(1000);
     expect(events).toEqual(["start:1", "end:1", "start:2", "end:2", "start:3", "end:3"]);
+    expect(queue.runningCount).toBe(0);
+    expect(queue.pendingCount).toBe(0);
     expect(logSpy).toHaveBeenCalledWith("Task completed with result:", "Task 3 completed");
     expect(logSpy).toHaveBeenCalledTimes(3);
   });
@@ -99,15 +107,17 @@ describe("AsyncTaskQueue", () => {
       });
     });
 
-    // Only the first 2 tasks should be active initially
     expect(active).toBe(2);
     expect(maxActive).toBe(2);
+    expect(queue.runningCount).toBe(2);
+    expect(queue.pendingCount).toBe(3);
 
     // Resolving task 0 frees 1 slot -> task 2 starts
     deferreds[0].resolve(0);
     await Promise.resolve();
     await Promise.resolve();
     expect(active).toBe(2);
+    expect(queue.pendingCount).toBe(2);
 
     // Resolving remaining tasks drains the queue
     deferreds[1].resolve(1);
@@ -115,6 +125,7 @@ describe("AsyncTaskQueue", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(active).toBe(2);
+    expect(queue.pendingCount).toBe(0);
 
     deferreds[3].resolve(3);
     deferreds[4].resolve(4);
@@ -122,6 +133,8 @@ describe("AsyncTaskQueue", () => {
 
     expect(active).toBe(0);
     expect(maxActive).toBe(2);
+    expect(queue.runningCount).toBe(0);
+    expect(queue.pendingCount).toBe(0);
   });
 
   it("backfills a freed slot immediately when a faster task finishes out of order", async () => {
@@ -175,6 +188,8 @@ describe("AsyncTaskQueue", () => {
 
     await vi.runAllTimersAsync();
 
+    expect(queue.runningCount).toBe(0);
+    expect(queue.pendingCount).toBe(0);
     expect(logSpy).toHaveBeenNthCalledWith(1, "Error executing task", asyncErr);
     expect(logSpy).toHaveBeenNthCalledWith(2, "Error executing task", syncErr);
     expect(logSpy).toHaveBeenNthCalledWith(3, "Task completed with result:", "recovered");
@@ -213,9 +228,9 @@ describe("AsyncTaskQueue", () => {
     ]);
   });
 
-  it("runs all tasks concurrently when concurrency exceeds the number of queued tasks", async () => {
+  it("runs all tasks concurrently when concurrency exceeds queued count or is Infinity", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
-    const queue = new AsyncTaskQueue<number>(10);
+    const queue = new AsyncTaskQueue<number>(Infinity);
     let started = 0;
 
     const d1 = createDeferred<number>();
@@ -236,29 +251,22 @@ describe("AsyncTaskQueue", () => {
     });
 
     expect(started).toBe(3);
+    expect(queue.runningCount).toBe(3);
+    expect(queue.pendingCount).toBe(0);
 
     d1.resolve(1);
     d2.resolve(2);
     d3.resolve(3);
     await vi.runAllTimersAsync();
+
+    expect(queue.runningCount).toBe(0);
   });
 
-  it("is a safe no-op when processQueue() is called on an empty queue", async () => {
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    const queue = new AsyncTaskQueue<string>(2);
-
-    await expect(queue.processQueue()).resolves.toBeUndefined();
-    expect(logSpy).not.toHaveBeenCalled();
-  });
-
-  it("does not execute queued tasks when concurrency is 0 or negative", async () => {
-    const queue = new AsyncTaskQueue<string>(0);
-    const spy = vi.fn(async () => "never");
-
-    queue.queueTask(spy);
-    await vi.runAllTimersAsync();
-
-    expect(spy).not.toHaveBeenCalled();
+  it("throws RangeError for invalid concurrency values (0, negative, float, NaN)", () => {
+    expect(() => new AsyncTaskQueue(0)).toThrow(RangeError);
+    expect(() => new AsyncTaskQueue(-2)).toThrow(RangeError);
+    expect(() => new AsyncTaskQueue(1.5)).toThrow(RangeError);
+    expect(() => new AsyncTaskQueue(Number.NaN)).toThrow(RangeError);
   });
 
   it("supports mixed resolved value types using the default generic <unknown>", async () => {
