@@ -6,7 +6,7 @@ export * from "./polyfills/promiseAll.js";
 export * from "./polyfills/promiseAny.js";
 export * from "./polyfills/flatten.js";
 
-export * from "./core/debounce.js";
+export * from "./core/debounce/debounce.js";
 export * from "./core/memoize.js";
 export * from "./core/throttle.js";
 export * from "./core/curry.js";

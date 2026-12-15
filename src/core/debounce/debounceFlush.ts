@@ -93,7 +93,7 @@ export function debounceFlush<TArgs extends unknown[]>(
   // but leaving `context` and `functionArgs` populated in the closure retains the
   // last `this` object (e.g., an unmounted component/DOM node) and arguments until
   // the next call. Nulling both prevents closure memory leaks."
-  debounced.cancel = () => {
+  debounced.cancel = (): void => {
     if (timeoutId !== null) {
       clearTimeout(timeoutId);
       timeoutId = null;
@@ -108,7 +108,7 @@ export function debounceFlush<TArgs extends unknown[]>(
   // How to explain it: "Guarding on `timeoutId !== null` guarantees `.flush()` is
   // idempotent—calling it twice or when idle will never invoke `fn` spuriously
   // (e.g., on form submit or `pagehide`/`beforeunload`)."
-  debounced.flush = () => {
+  debounced.flush = (): void => {
     if (timeoutId !== null) {
       clearTimeout(timeoutId);
       timeoutId = null;

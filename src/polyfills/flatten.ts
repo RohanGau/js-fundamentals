@@ -40,10 +40,10 @@ export function flatten<T>(input: any[]): T[] {
   return result.reverse();
 }
 
-function flattenV2(array: Array<any>): Array<any> {
-  return array.reduce<any>((acc, curr) => {
+function flattenV2<T>(array: NestedArray<T>): T[] {
+  return array.reduce<T[]>((acc, curr) => {
     if(Array.isArray(curr)) {
-      acc.push(...flatten(curr));
+      acc.push(...flattenV2(curr));
     } else {
       acc.push(curr);
     }
