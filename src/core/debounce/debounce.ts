@@ -15,15 +15,11 @@ function debounce<TArgs extends unknown[]>( // <TArgs extends unknown[]> — Var
   fn: (...args: TArgs) => unknown, // func: (...args: TArgs) => unknown — Safe Return Type (Instead of void or any)
   // What it is: func might return void, a number, or a Promise (for example, an async API call whose return value debounce ignores).
   // How to explain it: "If I typed func as (...args: TArgs) => void, TypeScript allows functions returning values in most cases, though => unknown explicitly communicates that func can return anything while debounce safely ignores its return value."
-  wait: number
+  wait = 0
 ) {
   let timeoutId: ReturnType<typeof setTimeout> | null = null; //ReturnType<typeof setTimeout> | null — Environment-Agnostic Timer ID
   // What it is: ReturnType<T> extracts whatever type setTimeout returns in the active TypeScript environment (number in browsers, NodeJS.Timeout in Node.js).
   // How to explain it: "Hardcoding number breaks in Node.js environments where @types/node defines setTimeout as returning NodeJS.Timeout. ReturnType<typeof setTimeout> makes the utility portable across browser, Node, and test runners." 
-
-  if (timeoutId !== null) {
-    clearTimeout(timeoutId);
-  }
 
   const debounced = function(
     this: unknown, // this: unknown — Explicit this Context Parameter
@@ -31,6 +27,9 @@ function debounce<TArgs extends unknown[]>( // <TArgs extends unknown[]> — Var
     // How to explain it: "Under noImplicitThis, TypeScript flags this inside a standalone function expression unless it is typed. this: unknown lets debounced preserve dynamic this binding via func.apply(this, args) without weakening type safety."
     ...args: TArgs
   ): void {
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+    }
     timeoutId = setTimeout(() => {
       timeoutId = null;
       fn.apply(this, args);
@@ -49,4 +48,5 @@ function debounce<TArgs extends unknown[]>( // <TArgs extends unknown[]> — Var
   return debounced;
 }
 
+export { debounce };
 export default debounce;
