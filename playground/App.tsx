@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { marked } from 'marked';
-import { getTopics, resolveFuzzyTests, subscribe, type Topic } from './registry';
+import { getTopics, loadTestSourceAt, resolveFuzzyTests, subscribe, type Topic } from './registry';
 import { extractDoc } from './doc';
 import { inspect } from './inspect';
 import { runCase, type CaseResult, type Demo } from './demo';
@@ -47,6 +47,7 @@ export default function App() {
   // Poll the report rather than HMR-ing a JSON file — simpler and it also picks up runs
   // started before the page was opened.
   useEffect(() => {
+    if (!import.meta.env.DEV) return; // static site: no live report
     let alive = true;
     const tick = () => void fetchReport().then((r) => alive && setReport(r));
     tick();
@@ -363,13 +364,39 @@ function Fallback({
         ))}
       </ul>
 
-      <div className="evalbox">
-        <label>Evaluate (JS expression, exports are in scope)</label>
-        <textarea value={expr} onChange={(ev) => setExpr(ev.target.value)} rows={3} />
-        <button onClick={run}>Run</button>
-        {out && <pre className="value">{out}</pre>}
-      </div>
+      {/* new Function is blocked by the production CSP, so the box is dev-only. */}
+      {import.meta.env.DEV && (
+        <div className="evalbox">
+          <label>Evaluate (JS expression, exports are in scope)</label>
+          <textarea value={expr} onChange={(ev) => setExpr(ev.target.value)} rows={3} />
+          <button onClick={run}>Run</button>
+          {out && <pre className="value">{out}</pre>}
+        </div>
+      )}
     </>
+  );
+}
+
+function TestSource({ path }: { path: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadTestSourceAt(path).then((t) => alive && setSrc(t));
+    return () => {
+      alive = false;
+    };
+  }, [path]);
+  return (
+    <section className="case">
+      <h3>{path.split('/').pop()}</h3>
+      {src === null ? (
+        <p className="empty">Loading…</p>
+      ) : (
+        <pre className="code">
+          <code>{src}</code>
+        </pre>
+      )}
+    </section>
   );
 }
 
@@ -417,6 +444,7 @@ function TestsTab({
   useEffect(() => {
     // Health-gate the iframe: if vitest is not running, Vite's proxy returns a raw
     // ECONNREFUSED page, which is a confusing thing to embed.
+    if (!import.meta.env.DEV) return; // static site: no Vitest UI to probe
     let alive = true;
     fetch('/__vitest__/', { method: 'HEAD' })
       .then((r) => alive && setUiUp(r.ok))
@@ -438,10 +466,21 @@ function TestsTab({
         </div>
       ) : (
         <>
-          {files.length === 0 && (
+          {!import.meta.env.DEV && (
+            <>
+              <p className="empty">
+                Run <code>pnpm dev</code> locally for live tests. This site only shows the source,
+                demo and test files.
+              </p>
+              {testPaths.map((p) => (
+                <TestSource key={p} path={p} />
+              ))}
+            </>
+          )}
+          {files.length === 0 && import.meta.env.DEV && (
             <p className="empty">
               Found <code>{testPaths.join(', ')}</code>, waiting for a run. Start{' '}
-              <code>npm run dev</code>.
+              <code>pnpm dev</code>.
             </p>
           )}
           {files.map((f) => (
@@ -469,28 +508,30 @@ function TestsTab({
         </>
       )}
 
-      <div className="uipanel">
-        <div className="toolbar">
-          <strong>Full Vitest UI</strong>
-          <span className="spacer" />
-          <button onClick={() => setShowUi((v) => !v)} disabled={uiUp === false}>
-            {showUi ? 'Hide' : 'Show'}
-          </button>
-          {/* Escape hatch for every failure mode: proxy broken, vitest down, future headers. */}
-          <a href="http://localhost:51204/__vitest__/" target="_blank" rel="noreferrer">
-            Open in new tab →
-          </a>
-        </div>
-        {uiUp === false && (
-          <p className="empty">
-            Vitest UI is not running. Start it with <code>npm run dev</code> (or{' '}
-            <code>npm run test:ui</code>).
-          </p>
-        )}
-        {/* Trailing slash is load-bearing: /__vitest__ without it skips the token-injecting
+      {import.meta.env.DEV && (
+        <div className="uipanel">
+          <div className="toolbar">
+            <strong>Full Vitest UI</strong>
+            <span className="spacer" />
+            <button onClick={() => setShowUi((v) => !v)} disabled={uiUp === false}>
+              {showUi ? 'Hide' : 'Show'}
+            </button>
+            {/* Escape hatch for every failure mode: proxy broken, vitest down, future headers. */}
+            <a href="http://localhost:51204/__vitest__/" target="_blank" rel="noreferrer">
+              Open in new tab →
+            </a>
+          </div>
+          {uiUp === false && (
+            <p className="empty">
+              Vitest UI is not running. Start it with <code>pnpm dev</code> (or{' '}
+              <code>pnpm test:ui</code>).
+            </p>
+          )}
+          {/* Trailing slash is load-bearing: /__vitest__ without it skips the token-injecting
             middleware and the websocket is rejected, leaving the UI stuck on "connecting". */}
-        {showUi && uiUp && <iframe src="/__vitest__/" title="Vitest UI" loading="lazy" />}
-      </div>
+          {showUi && uiUp && <iframe src="/__vitest__/" title="Vitest UI" loading="lazy" />}
+        </div>
+      )}
     </div>
   );
 }

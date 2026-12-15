@@ -1,5 +1,5 @@
 /**
- * Reads the JSON report that `npm run test:ui` writes alongside serving the Vitest UI.
+ * Reads the JSON report that `pnpm test:ui` writes alongside serving the Vitest UI.
  *
  * Why both: the Vitest UI iframe is a global view, but the user asked for tests tied to the
  * problem statement. Joining this report to each topic gives per-topic pass/fail badges from
@@ -39,7 +39,7 @@ const REPORT_URL = '/playground/.vitest-report.json';
  *
  * So accumulate by absolute path instead: the first full run seeds every file, and each
  * subsequent partial run overlays the files it covered. (A deleted test file leaves a stale
- * entry behind until the next full `npm test` — acceptable for a dev-only panel.)
+ * entry behind until the next full `pnpm test` — acceptable for a dev-only panel.)
  */
 const accumulated = new Map<string, FileResult>();
 let lastRaw = '';
@@ -57,6 +57,8 @@ function merged(): Report | null {
 }
 
 export async function fetchReport(): Promise<Report | null> {
+  // The report only exists next to `pnpm dev`; the static site must not request it.
+  if (!import.meta.env.DEV) return null;
   try {
     // Cache-bust: the file is rewritten in place on every watch run.
     const res = await fetch(`${REPORT_URL}?t=${Date.now()}`);

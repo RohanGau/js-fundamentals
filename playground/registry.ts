@@ -95,6 +95,12 @@ export const groupsOf = (list: Topic[]) => [...new Set(list.map((t) => t.group))
  */
 let fuzzyCache: Map<string, string[]> | null = null;
 
+/** Raw source of one test file by its glob key; used by the static site's Tests tab. */
+export async function loadTestSourceAt(path: string): Promise<string | null> {
+  const load = TEST_RAW[path];
+  return load ? await load() : null;
+}
+
 export async function resolveFuzzyTests(): Promise<Map<string, string[]>> {
   if (fuzzyCache) return fuzzyCache;
   const map = new Map<string, string[]>();

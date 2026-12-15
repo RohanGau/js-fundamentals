@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 
 const VITEST_UI_PORT = 51204;
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   // Root stays the repo root so the playground can import straight from ../src and so
   // Vite's fs.allow (which resolves to the workspace root) covers both directories.
   plugins: [react()],
@@ -29,4 +29,13 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
   },
-});
+  // `vite build` makes the static playground (ADR-0002). dist/ stays the tsc library output.
+  ...(command === 'build' && {
+    root: new URL('./playground', import.meta.url).pathname,
+    base: '/js/',
+    build: {
+      outDir: new URL('./dist-site', import.meta.url).pathname,
+      emptyOutDir: true,
+    },
+  }),
+}));

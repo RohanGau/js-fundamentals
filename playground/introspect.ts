@@ -150,7 +150,7 @@ export function pull(iterable: Iterable<unknown>): {
  *
  * Args are JS expressions, not JSON, because JSON cannot express what these topics need:
  * classNames(() => "lg"), myMap(arr, x => x * 2), curry(sum3). This is a localhost dev tool
- * evaluating the user's own text — the playground is not built or deployed.
+ * evaluating the user's own text. Dev only: the deployed CSP blocks `new Function`, so App.tsx hides the box in the static build.
  */
 export async function evaluate(expression: string, mod: Record<string, unknown>): Promise<unknown> {
   const names = Object.keys(mod).filter((k) => k !== '__esModule' && isIdent(k));

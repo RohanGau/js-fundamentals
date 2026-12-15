@@ -28,3 +28,6 @@ coverage/
 # Misc
 *.tgz
 playground/.vitest-report.json
+dist-site/
+reports/
+.lighthouseci/
