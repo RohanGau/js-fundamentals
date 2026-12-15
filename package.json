@@ -12,7 +12,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p playground/tsconfig.json",
     "format": "prettier --write .",
-    "check": "prettier --check .",
+    "check": "prettier --check . && node scripts/check-agents.mjs",
     "verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -20,7 +20,8 @@
     "serve": "vite",
     "dev": "concurrently -k --restart-tries 3 --restart-after 1000 -n app,tests -c cyan,magenta \"pnpm:dev:app\" \"pnpm:test:ui\"",
     "dev:app": "vite",
-    "test:ui": "vitest --ui --watch --open=false --api.port=51204 --api.strictPort --reporter=default --reporter=json --outputFile=playground/.vitest-report.json"
+    "test:ui": "vitest --ui --watch --open=false --api.port=51204 --api.strictPort --reporter=default --reporter=json --outputFile=playground/.vitest-report.json",
+    "prepare": "husky"
   },
   "repository": {
     "type": "git",
@@ -41,14 +42,16 @@
     "@vitejs/plugin-react": "^5.2.0",
     "@vitest/ui": "^4.0.18",
     "concurrently": "^10.0.5",
+    "husky": "^9.1.7",
     "jsdom": "^28.0.0",
+    "lint-staged": "^17.7.0",
     "marked": "^14.1.4",
+    "prettier": "^3.10.3",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.1",
-    "vitest": "^4.0.18",
-    "prettier": "^3.10.3"
+    "vitest": "^4.0.18"
   },
   "packageManager": "pnpm@10.14.0",
   "engines": {

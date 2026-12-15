@@ -1,0 +1,2 @@
+# Same steps as the CI verify job.
+pnpm verify
