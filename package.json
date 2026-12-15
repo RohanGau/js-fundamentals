@@ -10,7 +10,10 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "check": "tsc -p tsconfig.json --noEmit && tsc -p playground/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p playground/tsconfig.json",
+    "format": "prettier --write .",
+    "check": "prettier --check .",
+    "verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build",
     "test": "vitest run",
     "test:watch": "vitest",
     "clean": "rm -rf dist",
@@ -44,7 +47,8 @@
     "react-dom": "^19.3.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.1",
-    "vitest": "^4.0.18"
+    "vitest": "^4.0.18",
+    "prettier": "^3.10.3"
   },
   "packageManager": "pnpm@10.14.0",
   "engines": {
