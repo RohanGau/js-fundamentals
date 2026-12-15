@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "clean": "rm -rf dist",
     "serve": "vite",
-    "dev": "concurrently -k --restart-tries 3 --restart-after 1000 -n app,tests -c cyan,magenta \"npm:dev:app\" \"npm:test:ui\"",
+    "dev": "concurrently -k --restart-tries 3 --restart-after 1000 -n app,tests -c cyan,magenta \"pnpm:dev:app\" \"pnpm:test:ui\"",
     "dev:app": "vite",
     "test:ui": "vitest --ui --watch --open=false --api.port=51204 --api.strictPort --reporter=default --reporter=json --outputFile=playground/.vitest-report.json"
   },
@@ -45,5 +45,9 @@
     "typescript": "^5.9.3",
     "vite": "^7.3.1",
     "vitest": "^4.0.18"
+  },
+  "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": ">=22.19.0"
   }
 }
