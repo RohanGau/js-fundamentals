@@ -23,7 +23,8 @@
     "test:ui": "vitest --ui --watch --open=false --api.port=51204 --api.strictPort --reporter=default --reporter=json --outputFile=playground/.vitest-report.json",
     "prepare": "husky",
     "build:site": "vite build",
-    "preview": "pnpm build:site && wrangler dev --port 8789"
+    "preview": "pnpm build:site && wrangler dev --port 8789",
+    "vitals": "lhci autorun --config=./lighthouserc.cjs"
   },
   "repository": {
     "type": "git",
@@ -37,6 +38,7 @@
   },
   "homepage": "https://github.com/RohanGau/js-fundamentals#readme",
   "devDependencies": {
+    "@lhci/cli": "0.17.0",
     "@types/jsdom": "^27.0.0",
     "@types/node": "^25.2.1",
     "@types/react": "^19.3.0",
