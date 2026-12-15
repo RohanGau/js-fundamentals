@@ -22,7 +22,8 @@
     "dev:app": "vite",
     "test:ui": "vitest --ui --watch --open=false --api.port=51204 --api.strictPort --reporter=default --reporter=json --outputFile=playground/.vitest-report.json",
     "prepare": "husky",
-    "build:site": "vite build"
+    "build:site": "vite build",
+    "preview": "pnpm build:site && wrangler dev --port 8789"
   },
   "repository": {
     "type": "git",
@@ -52,7 +53,8 @@
     "react-dom": "^19.3.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.1",
-    "vitest": "^4.0.18"
+    "vitest": "^4.0.18",
+    "wrangler": "^4.173.1"
   },
   "packageManager": "pnpm@10.14.0",
   "engines": {
