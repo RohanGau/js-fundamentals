@@ -1,33 +1,38 @@
 const deepEqual = (valueA: unknown, valueB: unknown): boolean => {
-    if(valueA === valueB) return true;
+  if (valueA === valueB) return true;
 
-    if(typeof(valueA) !== typeof(valueB)) return false;
+  if (typeof valueA !== typeof valueB) return false;
 
-    console.log("valueA :", valueA, "valueB :", valueB);
+  console.log('valueA :', valueA, 'valueB :', valueB);
 
-    // handle array length mistach
-    if(Array.isArray(valueA) && Array.isArray(valueB)) {
-        if(valueA.length !== valueB.length) return false;
+  // handle array length mistach
+  if (Array.isArray(valueA) && Array.isArray(valueB)) {
+    if (valueA.length !== valueB.length) return false;
 
-        for(let i = 0; i < valueA.length; i++) {
-            if(!deepEqual(valueA[i], valueB[i])) return false;
-        }
-        return true;
-    };
-
-    // one is array, other is not
-    if(Array.isArray(valueA) !== Array.isArray(valueB)) return false;
-
-    // handle Object keys mismatch
-    if(typeof(valueA) === 'object' && typeof(valueB) === 'object') {
-        if(Object.keys(valueA as Record<string, any>).length !== Object.keys(valueB as Record<string, any>).length) return false;
-        for(const key of Object.keys(valueA as Record<string, any>)) {
-            if(!deepEqual((valueA as Record<string, any>)[key], (valueB as Record<string, any>)[key])) return false;
-        }
-        return true;
+    for (let i = 0; i < valueA.length; i++) {
+      if (!deepEqual(valueA[i], valueB[i])) return false;
     }
+    return true;
+  }
 
-    return false;
+  // one is array, other is not
+  if (Array.isArray(valueA) !== Array.isArray(valueB)) return false;
+
+  // handle Object keys mismatch
+  if (typeof valueA === 'object' && typeof valueB === 'object') {
+    if (
+      Object.keys(valueA as Record<string, any>).length !==
+      Object.keys(valueB as Record<string, any>).length
+    )
+      return false;
+    for (const key of Object.keys(valueA as Record<string, any>)) {
+      if (!deepEqual((valueA as Record<string, any>)[key], (valueB as Record<string, any>)[key]))
+        return false;
+    }
+    return true;
+  }
+
+  return false;
 };
 
 export default deepEqual;
@@ -277,4 +282,3 @@ export default deepEqual;
 // * ✅ **Objects**: same own keys + deepEqual each key’s value
 // * ✅ **Recursion**: compare smaller parts until primitives
 // * ✅ **Assumption**: no cycles / no special objects (JSON-only)
-

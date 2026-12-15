@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import type { Demo } from "./demo";
+import type { Demo } from './demo';
 
 export interface Topic {
   id: string; // "core/throttle" — stable, hash-safe
@@ -26,46 +26,40 @@ export interface Topic {
  * raw glob would inline ~1,400 lines of source (deepClone alone is 634) into this module.
  */
 const IMPL = import.meta.glob<Record<string, unknown>>([
-  "/src/**/*.ts",
-  "!/src/**/*.test.ts",
-  "!/src/**/*.demo.ts",
-  "!/src/**/*.d.ts",
-  "!/src/index.ts",
+  '/src/**/*.ts',
+  '!/src/**/*.test.ts',
+  '!/src/**/*.demo.ts',
+  '!/src/**/*.d.ts',
+  '!/src/index.ts',
 ]);
 
 const IMPL_RAW = import.meta.glob<string>(
-  [
-    "/src/**/*.ts",
-    "!/src/**/*.test.ts",
-    "!/src/**/*.demo.ts",
-    "!/src/**/*.d.ts",
-    "!/src/index.ts",
-  ],
-  { query: "?raw", import: "default" },
+  ['/src/**/*.ts', '!/src/**/*.test.ts', '!/src/**/*.demo.ts', '!/src/**/*.d.ts', '!/src/index.ts'],
+  { query: '?raw', import: 'default' }
 );
 
-const DEMOS = import.meta.glob<{ default: Demo }>("/src/**/*.demo.ts");
+const DEMOS = import.meta.glob<{ default: Demo }>('/src/**/*.demo.ts');
 
 // Tests are globbed for their SOURCE TEXT only. Never import a test module in the browser —
 // vitest's describe/it/expect do not exist there and the import throws.
-const TEST_RAW = import.meta.glob<string>("/src/**/*.test.ts", {
-  query: "?raw",
-  import: "default",
+const TEST_RAW = import.meta.glob<string>('/src/**/*.test.ts', {
+  query: '?raw',
+  import: 'default',
 });
 
-const idOf = (p: string) => p.slice("/src/".length).replace(/\.ts$/, "");
+const idOf = (p: string) => p.slice('/src/'.length).replace(/\.ts$/, '');
 
 function build(): Topic[] {
   return Object.keys(IMPL)
     .sort()
     .map((srcPath) => {
       const id = idOf(srcPath);
-      const [group, name] = id.includes("/") ? id.split("/") : ["root", id];
+      const [group, name] = id.includes('/') ? id.split('/') : ['root', id];
 
-      const demoPath = srcPath.replace(/\.ts$/, ".demo.ts");
+      const demoPath = srcPath.replace(/\.ts$/, '.demo.ts');
 
       // Prefer a colocated test, fall back to the repo's src/__tests__/<name>.test.ts convention.
-      const colocated = srcPath.replace(/\.ts$/, ".test.ts");
+      const colocated = srcPath.replace(/\.ts$/, '.test.ts');
       const conventional = `/src/__tests__/${name}.test.ts`;
       const testPath = TEST_RAW[colocated]
         ? colocated
@@ -101,11 +95,17 @@ export const groupsOf = (list: Topic[]) => [...new Set(list.map((t) => t.group))
  */
 let fuzzyCache: Map<string, string[]> | null = null;
 
+/** Raw source of one test file by its glob key; used by the static site's Tests tab. */
+export async function loadTestSourceAt(path: string): Promise<string | null> {
+  const load = TEST_RAW[path];
+  return load ? await load() : null;
+}
+
 export async function resolveFuzzyTests(): Promise<Map<string, string[]>> {
   if (fuzzyCache) return fuzzyCache;
   const map = new Map<string, string[]>();
   const sources = await Promise.all(
-    Object.entries(TEST_RAW).map(async ([p, load]) => [p, await load()] as const),
+    Object.entries(TEST_RAW).map(async ([p, load]) => [p, await load()] as const)
   );
   for (const t of topics) {
     if (t.testPath) continue;

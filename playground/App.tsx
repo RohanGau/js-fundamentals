@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { marked } from "marked";
-import { getTopics, resolveFuzzyTests, subscribe, type Topic } from "./registry";
-import { extractDoc } from "./doc";
-import { inspect } from "./inspect";
-import { runCase, type CaseResult, type Demo } from "./demo";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { marked } from 'marked';
+import { getTopics, loadTestSourceAt, resolveFuzzyTests, subscribe, type Topic } from './registry';
+import { extractDoc } from './doc';
+import { inspect } from './inspect';
+import { runCase, type CaseResult, type Demo } from './demo';
 import {
   evaluate,
   introspect,
@@ -11,10 +11,10 @@ import {
   pull,
   seedExpression,
   type ExportEntry,
-} from "./introspect";
-import { fetchReport, resultsFor, statusOf, type Report, type TopicStatus } from "./testReport";
+} from './introspect';
+import { fetchReport, resultsFor, statusOf, type Report, type TopicStatus } from './testReport';
 
-const TABS = ["problem", "code", "output", "tests"] as const;
+const TABS = ['problem', 'code', 'output', 'tests'] as const;
 type Tab = (typeof TABS)[number];
 
 /* ── url hash: #/core/throttle/output ───────────────────────────────────────
@@ -25,7 +25,7 @@ function readHash(): { id?: string; tab: Tab } {
   const m = /^#\/(.+?)\/(problem|code|output|tests)$/.exec(location.hash);
   if (m) return { id: m[1], tab: m[2] as Tab };
   const only = /^#\/(.+)$/.exec(location.hash);
-  return { id: only?.[1], tab: "problem" };
+  return { id: only?.[1], tab: 'problem' };
 }
 
 export default function App() {
@@ -37,8 +37,8 @@ export default function App() {
   useEffect(() => subscribe(setTopics), []);
   useEffect(() => {
     const onHash = () => setRoute(readHash());
-    addEventListener("hashchange", onHash);
-    return () => removeEventListener("hashchange", onHash);
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
   }, []);
   useEffect(() => {
     void resolveFuzzyTests().then(setFuzzy);
@@ -47,6 +47,7 @@ export default function App() {
   // Poll the report rather than HMR-ing a JSON file — simpler and it also picks up runs
   // started before the page was opened.
   useEffect(() => {
+    if (!import.meta.env.DEV) return; // static site: no live report
     let alive = true;
     const tick = () => void fetchReport().then((r) => alive && setReport(r));
     tick();
@@ -64,7 +65,7 @@ export default function App() {
 
   const testPathsFor = useCallback(
     (t: Topic) => (t.testPath ? [t.testPath] : (fuzzy.get(t.id) ?? [])),
-    [fuzzy],
+    [fuzzy]
   );
 
   const grouped = useMemo(() => {
@@ -92,7 +93,7 @@ export default function App() {
                 return (
                   <li key={t.id}>
                     <button
-                      className={t.id === current?.id ? "active" : ""}
+                      className={t.id === current?.id ? 'active' : ''}
                       onClick={() => go(t.id, tab)}
                     >
                       <span>{t.name}</span>
@@ -123,7 +124,7 @@ export default function App() {
                 {TABS.map((t) => (
                   <button
                     key={t}
-                    className={t === tab ? "active" : ""}
+                    className={t === tab ? 'active' : ''}
                     onClick={() => go(current.id, t)}
                   >
                     {t}
@@ -132,10 +133,10 @@ export default function App() {
               </nav>
             </header>
             <div className="panel">
-              {tab === "problem" && <ProblemTab topic={current} />}
-              {tab === "code" && <CodeTab topic={current} />}
-              {tab === "output" && <OutputTab topic={current} />}
-              {tab === "tests" && (
+              {tab === 'problem' && <ProblemTab topic={current} />}
+              {tab === 'code' && <CodeTab topic={current} />}
+              {tab === 'output' && <OutputTab topic={current} />}
+              {tab === 'tests' && (
                 <TestsTab topic={current} report={report} testPaths={testPathsFor(current)} />
               )}
             </div>
@@ -177,9 +178,9 @@ function ProblemTab({ topic }: { topic: Topic }) {
       <div className="empty-state">
         <p>No problem statement yet.</p>
         <p>
-          Add a <code>/** … */</code> block at the top of <code>{topic.srcPath}</code> and it
-          will appear here. Long-form markdown notes in trailing <code>//</code> comments are
-          rendered too.
+          Add a <code>/** … */</code> block at the top of <code>{topic.srcPath}</code> and it will
+          appear here. Long-form markdown notes in trailing <code>//</code> comments are rendered
+          too.
         </p>
       </div>
     );
@@ -223,7 +224,7 @@ function CodeTab({ topic }: { topic: Topic }) {
 function OutputTab({ topic }: { topic: Topic }) {
   const [demo, setDemo] = useState<Demo | null>(null);
   const [mod, setMod] = useState<Record<string, unknown> | null>(null);
-  const [src, setSrc] = useState("");
+  const [src, setSrc] = useState('');
   const [results, setResults] = useState<CaseResult[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -271,7 +272,7 @@ function OutputTab({ topic }: { topic: Topic }) {
           <div className="toolbar">
             {demo.title && <strong>{demo.title}</strong>}
             <button onClick={runAll} disabled={busy}>
-              {busy ? "Running…" : "Re-run"}
+              {busy ? 'Running…' : 'Re-run'}
             </button>
           </div>
           {results.map((r, i) => (
@@ -288,7 +289,7 @@ function OutputTab({ topic }: { topic: Topic }) {
 function CaseView({ result }: { result: CaseResult }) {
   const failed = result.error !== undefined && !result.expectedThrow;
   return (
-    <section className={`case ${failed ? "bad" : "good"}`}>
+    <section className={`case ${failed ? 'bad' : 'good'}`}>
       <h3>
         {result.label}
         <em>{result.durationMs}ms</em>
@@ -297,14 +298,17 @@ function CaseView({ result }: { result: CaseResult }) {
       {result.timeline.length > 0 && (
         <pre className="timeline">
           {result.timeline
-            .map((l) => `t=${String(l.at).padStart(4)}ms  ${l.source === "console" ? "· " : ""}${l.text}`)
-            .join("\n")}
+            .map(
+              (l) =>
+                `t=${String(l.at).padStart(4)}ms  ${l.source === 'console' ? '· ' : ''}${l.text}`
+            )
+            .join('\n')}
         </pre>
       )}
       {result.hasValue && <pre className="value">{inspect(result.value)}</pre>}
       {result.error !== undefined && (
-        <pre className={result.expectedThrow ? "value" : "error"}>
-          {result.expectedThrow ? "threw as expected → " : "unexpected throw → "}
+        <pre className={result.expectedThrow ? 'value' : 'error'}>
+          {result.expectedThrow ? 'threw as expected → ' : 'unexpected throw → '}
           {inspect(result.error)}
         </pre>
       )}
@@ -324,7 +328,7 @@ function Fallback({
   const entries = useMemo(() => introspect(mod), [mod]);
   const installs = useMemo(() => prototypeInstalls(src), [src]);
   const [expr, setExpr] = useState(() => seedExpression(entries, installs));
-  const [out, setOut] = useState<string>("");
+  const [out, setOut] = useState<string>('');
 
   useEffect(() => setExpr(seedExpression(entries, installs)), [entries, installs]);
 
@@ -333,20 +337,20 @@ function Fallback({
       const v = await evaluate(expr, mod);
       setOut(inspect(v));
     } catch (e) {
-      setOut(`${e instanceof Error ? e.name + ": " + e.message : String(e)}`);
+      setOut(`${e instanceof Error ? e.name + ': ' + e.message : String(e)}`);
     }
   };
 
   return (
     <>
       <div className="notice">
-        No <code>{topic.name}.demo.ts</code> yet — showing this module's exports. Create{" "}
-        <code>{topic.srcPath.replace(/\.ts$/, ".demo.ts")}</code> for curated examples.
+        No <code>{topic.name}.demo.ts</code> yet — showing this module's exports. Create{' '}
+        <code>{topic.srcPath.replace(/\.ts$/, '.demo.ts')}</code> for curated examples.
       </div>
 
       {installs.length > 0 && (
         <div className="notice warn">
-          Importing this module installs{" "}
+          Importing this module installs{' '}
           {installs.map((n) => (
             <code key={n}>Array.prototype.{n}</code>
           ))}
@@ -360,28 +364,54 @@ function Fallback({
         ))}
       </ul>
 
-      <div className="evalbox">
-        <label>Evaluate (JS expression, exports are in scope)</label>
-        <textarea value={expr} onChange={(ev) => setExpr(ev.target.value)} rows={3} />
-        <button onClick={run}>Run</button>
-        {out && <pre className="value">{out}</pre>}
-      </div>
+      {/* new Function is blocked by the production CSP, so the box is dev-only. */}
+      {import.meta.env.DEV && (
+        <div className="evalbox">
+          <label>Evaluate (JS expression, exports are in scope)</label>
+          <textarea value={expr} onChange={(ev) => setExpr(ev.target.value)} rows={3} />
+          <button onClick={run}>Run</button>
+          {out && <pre className="value">{out}</pre>}
+        </div>
+      )}
     </>
+  );
+}
+
+function TestSource({ path }: { path: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadTestSourceAt(path).then((t) => alive && setSrc(t));
+    return () => {
+      alive = false;
+    };
+  }, [path]);
+  return (
+    <section className="case">
+      <h3>{path.split('/').pop()}</h3>
+      {src === null ? (
+        <p className="empty">Loading…</p>
+      ) : (
+        <pre className="code">
+          <code>{src}</code>
+        </pre>
+      )}
+    </section>
   );
 }
 
 function ExportRow({ entry }: { entry: ExportEntry }) {
   const sig =
-    entry.kind === "function" || entry.kind === "async" || entry.kind === "generator"
-      ? `${entry.display}(${entry.params.join(", ")})`
+    entry.kind === 'function' || entry.kind === 'async' || entry.kind === 'generator'
+      ? `${entry.display}(${entry.params.join(', ')})`
       : entry.display;
 
   // Generators and iterables are pulled with a cap: idMaker() is infinite and spreading it
   // would hang the tab permanently.
   const preview =
-    entry.kind === "generator" || entry.kind === "iterable"
+    entry.kind === 'generator' || entry.kind === 'iterable'
       ? null
-      : entry.kind === "value"
+      : entry.kind === 'value'
         ? inspect(entry.value, { maxDepth: 2 })
         : null;
 
@@ -389,8 +419,8 @@ function ExportRow({ entry }: { entry: ExportEntry }) {
     <li>
       <code className="sig">{sig}</code>
       <span className={`kind ${entry.kind}`}>{entry.kind}</span>
-      {entry.aliases.length > 0 && <span className="alias">also: {entry.aliases.join(", ")}</span>}
-      {entry.kind === "iterable" && (
+      {entry.aliases.length > 0 && <span className="alias">also: {entry.aliases.join(', ')}</span>}
+      {entry.kind === 'iterable' && (
         <pre className="value">{inspect(pull(entry.value as Iterable<unknown>))}</pre>
       )}
       {preview && <pre className="value">{preview}</pre>}
@@ -414,8 +444,9 @@ function TestsTab({
   useEffect(() => {
     // Health-gate the iframe: if vitest is not running, Vite's proxy returns a raw
     // ECONNREFUSED page, which is a confusing thing to embed.
+    if (!import.meta.env.DEV) return; // static site: no Vitest UI to probe
     let alive = true;
-    fetch("/__vitest__/", { method: "HEAD" })
+    fetch('/__vitest__/', { method: 'HEAD' })
       .then((r) => alive && setUiUp(r.ok))
       .catch(() => alive && setUiUp(false));
     return () => {
@@ -429,33 +460,46 @@ function TestsTab({
         <div className="empty-state">
           <p>No tests for this topic yet.</p>
           <p>
-            Create <code>src/__tests__/{topic.name}.test.ts</code> and the badge plus results
-            appear here.
+            Create <code>src/__tests__/{topic.name}.test.ts</code> and the badge plus results appear
+            here.
           </p>
         </div>
       ) : (
         <>
-          {files.length === 0 && (
+          {!import.meta.env.DEV && (
+            <>
+              <p className="empty">
+                Run <code>pnpm dev</code> locally for live tests. This site only shows the source,
+                demo and test files.
+              </p>
+              {testPaths.map((p) => (
+                <TestSource key={p} path={p} />
+              ))}
+            </>
+          )}
+          {files.length === 0 && import.meta.env.DEV && (
             <p className="empty">
-              Found <code>{testPaths.join(", ")}</code>, waiting for a run. Start{" "}
-              <code>npm run dev</code>.
+              Found <code>{testPaths.join(', ')}</code>, waiting for a run. Start{' '}
+              <code>pnpm dev</code>.
             </p>
           )}
           {files.map((f) => (
-            <section key={f.name} className={`case ${f.status === "failed" ? "bad" : "good"}`}>
+            <section key={f.name} className={`case ${f.status === 'failed' ? 'bad' : 'good'}`}>
               <h3>
-                {f.name.split("/").pop()}
+                {f.name.split('/').pop()}
                 <em>
-                  {f.assertionResults.filter((a) => a.status === "passed").length}/
+                  {f.assertionResults.filter((a) => a.status === 'passed').length}/
                   {f.assertionResults.length} passed
                 </em>
               </h3>
               <ul className="assertions">
                 {f.assertionResults.map((a, i) => (
                   <li key={i} className={a.status}>
-                    <span className="mark">{a.status === "passed" ? "✓" : "✗"}</span>
+                    <span className="mark">{a.status === 'passed' ? '✓' : '✗'}</span>
                     {a.fullName || a.title}
-                    {a.failureMessages?.length ? <pre className="error">{a.failureMessages.join("\n")}</pre> : null}
+                    {a.failureMessages?.length ? (
+                      <pre className="error">{a.failureMessages.join('\n')}</pre>
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -464,28 +508,30 @@ function TestsTab({
         </>
       )}
 
-      <div className="uipanel">
-        <div className="toolbar">
-          <strong>Full Vitest UI</strong>
-          <span className="spacer" />
-          <button onClick={() => setShowUi((v) => !v)} disabled={uiUp === false}>
-            {showUi ? "Hide" : "Show"}
-          </button>
-          {/* Escape hatch for every failure mode: proxy broken, vitest down, future headers. */}
-          <a href="http://localhost:51204/__vitest__/" target="_blank" rel="noreferrer">
-            Open in new tab →
-          </a>
-        </div>
-        {uiUp === false && (
-          <p className="empty">
-            Vitest UI is not running. Start it with <code>npm run dev</code> (or{" "}
-            <code>npm run test:ui</code>).
-          </p>
-        )}
-        {/* Trailing slash is load-bearing: /__vitest__ without it skips the token-injecting
+      {import.meta.env.DEV && (
+        <div className="uipanel">
+          <div className="toolbar">
+            <strong>Full Vitest UI</strong>
+            <span className="spacer" />
+            <button onClick={() => setShowUi((v) => !v)} disabled={uiUp === false}>
+              {showUi ? 'Hide' : 'Show'}
+            </button>
+            {/* Escape hatch for every failure mode: proxy broken, vitest down, future headers. */}
+            <a href="http://localhost:51204/__vitest__/" target="_blank" rel="noreferrer">
+              Open in new tab →
+            </a>
+          </div>
+          {uiUp === false && (
+            <p className="empty">
+              Vitest UI is not running. Start it with <code>pnpm dev</code> (or{' '}
+              <code>pnpm test:ui</code>).
+            </p>
+          )}
+          {/* Trailing slash is load-bearing: /__vitest__ without it skips the token-injecting
             middleware and the websocket is rejected, leaving the UI stuck on "connecting". */}
-        {showUi && uiUp && <iframe src="/__vitest__/" title="Vitest UI" loading="lazy" />}
-      </div>
+          {showUi && uiUp && <iframe src="/__vitest__/" title="Vitest UI" loading="lazy" />}
+        </div>
+      )}
     </div>
   );
 }

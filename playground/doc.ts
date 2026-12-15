@@ -24,48 +24,49 @@ const MARKDOWN = /^(?:#{1,6}\s|```|[*-]\s|\d+\.\s|>\s)/m;
 
 const stripBlock = (block: string): string =>
   block
-    .replace(/^\s*\/\*\*?/, "")
-    .replace(/\*\/\s*$/, "")
-    .split("\n")
+    .replace(/^\s*\/\*\*?/, '')
+    .replace(/\*\/\s*$/, '')
+    .split('\n')
     // Strip the ' * ' gutter but keep any deeper indentation — deepClone's leading block is
     // ASCII art with indented code samples, and collapsing that would destroy it.
-    .map((l) => l.replace(/^\s*\* ?/, ""))
-    .join("\n")
-    .replace(/^\n+/, "")
+    .map((l) => l.replace(/^\s*\* ?/, ''))
+    .join('\n')
+    .replace(/^\n+/, '')
     .trimEnd();
 
 const stripLineRun = (lines: string[]): string =>
   lines
-    .map((l) => l.replace(/^\s*\/\/ ?/, ""))
-    .join("\n")
+    .map((l) => l.replace(/^\s*\/\/ ?/, ''))
+    .join('\n')
     .trim();
 
 export function extractDoc(src: string): ExtractedDoc {
-  const lines = src.split("\n");
+  const lines = src.split('\n');
 
   // ── leading block: /** … */  OR  a run of // lines ──────────────────────
   let i = 0;
-  while (i < lines.length && lines[i].trim() === "") i++;
+  while (i < lines.length && lines[i].trim() === '') i++;
 
-  let problem = "";
-  if (lines[i]?.trimStart().startsWith("/*")) {
+  let problem = '';
+  if (lines[i]?.trimStart().startsWith('/*')) {
     let j = i;
-    while (j < lines.length && !lines[j].includes("*/")) j++;
-    problem = stripBlock(lines.slice(i, j + 1).join("\n"));
-  } else if (lines[i]?.trimStart().startsWith("//")) {
+    while (j < lines.length && !lines[j].includes('*/')) j++;
+    problem = stripBlock(lines.slice(i, j + 1).join('\n'));
+  } else if (lines[i]?.trimStart().startsWith('//')) {
     let j = i;
-    while (j < lines.length && (lines[j].trimStart().startsWith("//") || lines[j].trim() === "")) j++;
+    while (j < lines.length && (lines[j].trimStart().startsWith('//') || lines[j].trim() === ''))
+      j++;
     problem = stripLineRun(lines.slice(i, j));
   }
 
   // ── trailing run of // lines ────────────────────────────────────────────
   let end = lines.length - 1;
-  while (end >= 0 && lines[end].trim() === "") end--;
+  while (end >= 0 && lines[end].trim() === '') end--;
   let k = end;
-  while (k >= 0 && (lines[k].trimStart().startsWith("//") || lines[k].trim() === "")) k--;
+  while (k >= 0 && (lines[k].trimStart().startsWith('//') || lines[k].trim() === '')) k--;
 
   // Require a decent run so a trailing `// eslint-disable` is not mistaken for study notes.
-  const notes = end - k >= 5 ? stripLineRun(lines.slice(k + 1, end + 1)) : "";
+  const notes = end - k >= 5 ? stripLineRun(lines.slice(k + 1, end + 1)) : '';
 
   return {
     problem,

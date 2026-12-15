@@ -3,7 +3,7 @@ export function promiseAny<T>(iterable: Iterable<T | Promise<T>>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const items = Array.from(iterable);
     if (items.length === 0) {
-      return reject(new AggregateError([], "All promises were rejected"));
+      return reject(new AggregateError([], 'All promises were rejected'));
     }
 
     const errors = new Array(items.length);
@@ -16,7 +16,7 @@ export function promiseAny<T>(iterable: Iterable<T | Promise<T>>): Promise<T> {
           errors[index] = err;
           pending -= 1;
           if (pending === 0) {
-            reject(new AggregateError(errors, "All promises were rejected"));
+            reject(new AggregateError(errors, 'All promises were rejected'));
           }
         });
     });

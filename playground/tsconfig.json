@@ -3,7 +3,7 @@
   // tsserver resolves it by walking up from App.tsx -- otherwise VS Code would pick the
   // root tsconfig.json, which has no `jsx` setting, and red-squiggle every JSX tag.
   //
-  // The root tsconfig.json stays on NodeNext and remains the thing that gates `npm run build`.
+  // The root tsconfig.json stays on NodeNext and remains the thing that gates `pnpm build`.
   // This program uses bundler resolution; the mismatch is benign because NodeNext is the
   // stricter of the two, so a bad import in src/ fails the library build first.
   "compilerOptions": {

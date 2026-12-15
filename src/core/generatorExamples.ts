@@ -25,15 +25,14 @@ export function* generatorWithDelegate(i: number) {
 }
 
 export function* yieldAndReturn() {
-  yield "Y" as const;
-  return "R" as const;
+  yield 'Y' as const;
+  return 'R' as const;
 }
 
 export const customIterable = {
   *[Symbol.iterator]() {
-    yield "a" as const;
-    yield "b" as const;
-    yield "c" as const;
+    yield 'a' as const;
+    yield 'b' as const;
+    yield 'c' as const;
   },
 };
-

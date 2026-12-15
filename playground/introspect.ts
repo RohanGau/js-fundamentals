@@ -5,7 +5,7 @@
  * a topic with no .demo.ts sidecar would be a dead sidebar entry.
  */
 
-export type ExportKind = "function" | "async" | "generator" | "iterable" | "value";
+export type ExportKind = 'function' | 'async' | 'generator' | 'iterable' | 'value';
 
 export interface ExportEntry {
   key: string;
@@ -19,14 +19,14 @@ export interface ExportEntry {
 }
 
 function kindOf(v: unknown): ExportKind {
-  if (typeof v === "function") {
+  if (typeof v === 'function') {
     const n = v.constructor?.name;
-    if (n === "GeneratorFunction" || n === "AsyncGeneratorFunction") return "generator";
-    if (n === "AsyncFunction") return "async";
-    return "function";
+    if (n === 'GeneratorFunction' || n === 'AsyncGeneratorFunction') return 'generator';
+    if (n === 'AsyncFunction') return 'async';
+    return 'function';
   }
-  if (v != null && typeof v === "object" && Symbol.iterator in (v as object)) return "iterable";
-  return "value";
+  if (v != null && typeof v === 'object' && Symbol.iterator in (v as object)) return 'iterable';
+  return 'value';
 }
 
 /**
@@ -37,20 +37,20 @@ function kindOf(v: unknown): ExportKind {
  * So scan by paren depth instead, and degrade to arg0..argN on any parse failure.
  */
 function paramsOf(fn: unknown): { params: string[]; variadic: boolean } {
-  if (typeof fn !== "function") return { params: [], variadic: false };
+  if (typeof fn !== 'function') return { params: [], variadic: false };
   const fallback = {
     params: Array.from({ length: fn.length }, (_, i) => `arg${i}`),
     variadic: false,
   };
   try {
     const src = String(fn);
-    const open = src.indexOf("(");
+    const open = src.indexOf('(');
     if (open === -1) return fallback;
     let depth = 0;
     let close = -1;
     for (let i = open; i < src.length; i++) {
-      if (src[i] === "(") depth++;
-      else if (src[i] === ")" && --depth === 0) {
+      if (src[i] === '(') depth++;
+      else if (src[i] === ')' && --depth === 0) {
         close = i;
         break;
       }
@@ -60,20 +60,20 @@ function paramsOf(fn: unknown): { params: string[]; variadic: boolean } {
     const inner = src.slice(open + 1, close);
     // Split on top-level commas only — default values can contain their own commas.
     const parts: string[] = [];
-    let buf = "";
+    let buf = '';
     let d = 0;
     for (const ch of inner) {
-      if ("([{".includes(ch)) d++;
-      else if (")]}".includes(ch)) d--;
-      if (ch === "," && d === 0) {
+      if ('([{'.includes(ch)) d++;
+      else if (')]}'.includes(ch)) d--;
+      if (ch === ',' && d === 0) {
         parts.push(buf);
-        buf = "";
+        buf = '';
       } else buf += ch;
     }
     if (buf.trim()) parts.push(buf);
 
     const params = parts.map((p) => p.trim()).filter(Boolean);
-    return { params, variadic: params.some((p) => p.startsWith("...")) };
+    return { params, variadic: params.some((p) => p.startsWith('...')) };
   } catch {
     return fallback;
   }
@@ -84,16 +84,16 @@ export function introspect(mod: Record<string, unknown>): ExportEntry[] {
   const out: ExportEntry[] = [];
 
   for (const [key, value] of Object.entries(mod)) {
-    if (key === "__esModule") continue;
+    if (key === '__esModule') continue;
 
-    const isRef = value !== null && (typeof value === "object" || typeof value === "function");
+    const isRef = value !== null && (typeof value === 'object' || typeof value === 'function');
     const prior = isRef ? byIdentity.get(value) : undefined;
 
     // `export function curry` + `export default curry` are the SAME object. Without this
     // dedupe every function in the repo would be listed twice.
     if (prior) {
       prior.aliases.push(key);
-      if (prior.key === "default" && key !== "default") {
+      if (prior.key === 'default' && key !== 'default') {
         prior.key = key;
         prior.display = key;
       }
@@ -105,7 +105,7 @@ export function introspect(mod: Record<string, unknown>): ExportEntry[] {
       key,
       // dataMerge and deepEqual are default-only, but both are `const x = (…) => …`, so the
       // engine infers fn.name — show the real name rather than a bare "default".
-      display: (typeof value === "function" && value.name) || key,
+      display: (typeof value === 'function' && value.name) || key,
       aliases: [],
       kind: kindOf(value),
       params,
@@ -150,28 +150,25 @@ export function pull(iterable: Iterable<unknown>): {
  *
  * Args are JS expressions, not JSON, because JSON cannot express what these topics need:
  * classNames(() => "lg"), myMap(arr, x => x * 2), curry(sum3). This is a localhost dev tool
- * evaluating the user's own text — the playground is not built or deployed.
+ * evaluating the user's own text. Dev only: the deployed CSP blocks `new Function`, so App.tsx hides the box in the static build.
  */
-export async function evaluate(
-  expression: string,
-  mod: Record<string, unknown>,
-): Promise<unknown> {
-  const names = Object.keys(mod).filter((k) => k !== "__esModule" && isIdent(k));
-  const fn = new Function("mod", ...names, `return (${expression});`);
+export async function evaluate(expression: string, mod: Record<string, unknown>): Promise<unknown> {
+  const names = Object.keys(mod).filter((k) => k !== '__esModule' && isIdent(k));
+  const fn = new Function('mod', ...names, `return (${expression});`);
   return await fn(mod, ...names.map((n) => mod[n]));
 }
 
-const isIdent = (s: string) => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(s) && s !== "default";
+const isIdent = (s: string) => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(s) && s !== 'default';
 
 /** A sensible starting expression so the box is never empty. */
 export function seedExpression(entries: ExportEntry[], installs: string[]): string {
   if (installs.length) return `[1, 2, 3].${installs[0]}(x => x * 2)`;
-  const first = entries.find((e) => e.kind === "function" || e.kind === "async");
+  const first = entries.find((e) => e.kind === 'function' || e.kind === 'async');
   if (first) {
     const callee = isIdent(first.key) ? first.key : `mod[${JSON.stringify(first.key)}]`;
-    return `${callee}(${first.params.map((p) => `/* ${p} */`).join(", ")})`;
+    return `${callee}(${first.params.map((p) => `/* ${p} */`).join(', ')})`;
   }
-  const gen = entries.find((e) => e.kind === "generator" || e.kind === "iterable");
+  const gen = entries.find((e) => e.kind === 'generator' || e.kind === 'iterable');
   if (gen) return isIdent(gen.key) ? gen.key : `mod[${JSON.stringify(gen.key)}]`;
-  return "mod";
+  return 'mod';
 }

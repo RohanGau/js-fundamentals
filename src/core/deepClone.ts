@@ -143,8 +143,8 @@
  * Space: O(n) — WeakMap entries + cloned object graph
  */
 export function deepClone<T>(value: T, cache: WeakMap<object, any> = new WeakMap()): T {
-  if (typeof value !== "object" || value === null) return value;
-  if (typeof value === "function") return value;
+  if (typeof value !== 'object' || value === null) return value;
+  if (typeof value === 'function') return value;
 
   if (cache.has(value as object)) {
     return cache.get(value as object);
@@ -303,14 +303,13 @@ export function deepClone<T>(value: T, cache: WeakMap<object, any> = new WeakMap
  * Space: O(d) — d = max depth (call stack), O(n) for the cloned structure
  */
 export function deepCloneMedium<T>(value: T): T {
-
   // handle primitive + null
-  if(value === null || typeof(value) !== 'object') {
+  if (value === null || typeof value !== 'object') {
     return value;
   }
 
   // handle array
-  if(Array.isArray(value)) {
+  if (Array.isArray(value)) {
     return value.map((item) => deepClone(item)) as unknown as T;
   }
 
@@ -324,8 +323,6 @@ export function deepCloneMedium<T>(value: T): T {
 }
 
 export default deepClone;
-
-
 
 // # 🧬 Prototype Pollution — Practical Documentation
 
