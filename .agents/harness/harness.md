@@ -38,7 +38,7 @@ URL hash routing follows `#/<group>/<name>/<tab>` (e.g. `#/core/throttle/output`
 
 ## Dev Server & Proxy Wiring (`vite.config.ts` & `package.json`)
 
-Running `npm run dev` launches two processes via `concurrently`:
+Running `pnpm dev` launches two processes via `concurrently`:
 
 1. **Vite (`:3000`, `strictPort: true`):** Serves `/playground/index.html` and proxies Vitest endpoints:
    - `/__vitest_api__` → `ws://localhost:51204` (`ws: true`, matched first)

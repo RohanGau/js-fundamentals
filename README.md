@@ -5,7 +5,7 @@ Production-grade implementations of core JavaScript concepts, polyfills, and int
 ## Setup
 
 ```bash
-npm install
+pnpm install
 ```
 
 ## Usage
@@ -13,14 +13,14 @@ npm install
 ### Write code, test it
 
 ```bash
-npm test              # run all tests once
-npm run test:watch    # re-run tests on every file save
+pnpm test              # run all tests once
+pnpm test:watch    # re-run tests on every file save
 ```
 
 ### Practice in the browser
 
 ```bash
-npm run dev           # Vite playground on :3000 + Vitest UI on :51204
+pnpm dev           # Vite playground on :3000 + Vitest UI on :51204
 ```
 
 One tab is the whole loop. The page **auto-discovers everything under `src/`** -- create a
@@ -35,16 +35,17 @@ you get four tabs:
 | **Tests**   | live pass/fail from the real Vitest run, plus the full Vitest UI            |
 
 Vite compiles TypeScript on the fly, so there is **no build step** -- edit `src/`, save, and
-the page re-runs the demo. `npm run serve` starts the app alone, without the test runner.
+the page re-runs the demo. `pnpm serve` starts the app alone, without the test runner.
 
 ### Other commands
 
 ```bash
-npm run check         # type-check both projects (library + playground/demos/tests)
-npm run build         # compile src/ to dist/ (library build; the playground never needs it)
-npm run clean         # remove dist/
-npm run test:ui       # Vitest UI alone, without the playground
-npm run dev:app       # playground alone, without the test runner
+pnpm typecheck     # type-check both projects (library + playground/demos/tests)
+pnpm verify        # check + typecheck + test + build
+pnpm build         # compile src/ to dist/ (library build; the playground never needs it)
+pnpm clean         # remove dist/
+pnpm test:ui       # Vitest UI alone, without the playground
+pnpm dev:app       # playground alone, without the test runner
 ```
 
 ## Project Structure

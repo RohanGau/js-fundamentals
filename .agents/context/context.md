@@ -2,9 +2,9 @@
 
 ## Baseline Status (Snapshot: 2026-12-05)
 
-- **`npm test`:** **16/16 test files pass (85/85 tests)** (`debounce.test.ts` 7/7, `AsynTaskQueue.test.ts` 9/9).
-- **`npm run check`:** Passes with 0 TypeScript errors across both `tsconfig.json` and `playground/tsconfig.json`.
-- **`npm run build`:** Passes (`tsc -p tsconfig.json` emits cleanly to `dist/`).
+- **`pnpm test`:** **16/16 test files pass (85/85 tests)** (`debounce.test.ts` 7/7, `AsynTaskQueue.test.ts` 9/9).
+- **`pnpm typecheck`:** Passes with 0 TypeScript errors across both `tsconfig.json` and `playground/tsconfig.json`.
+- **`pnpm build`:** Passes (`tsc -p tsconfig.json` emits cleanly to `dist/`).
 - **`src/patterns/AsynTaskQueue.ts`:** Exports `Task`, `AsyncTaskQueue`, and `default`; has [AsynTaskQueue.demo.ts](../../src/patterns/AsynTaskQueue.demo.ts) and 9/9 passing tests in [AsynTaskQueue.test.ts](../../src/__tests__/AsynTaskQueue.test.ts).
 
 ---

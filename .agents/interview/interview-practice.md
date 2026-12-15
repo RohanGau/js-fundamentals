@@ -16,7 +16,7 @@ Every implementation file under `src/<group>/<name>.ts` serves two purposes:
 1. **Leading JSDoc block (`/** ... */`):**
    - Problem statement, mental model, and core invariant (1–5 concise lines or structured sections).
 2. **Inline terminology notes (`// What it is` + `// How to explain it`):**
-   - Attach right next to non-trivial JS/TS constructs (see [src/core/debounce.ts](../../src/core/debounce.ts) as the reference style).
+   - Attach right next to non-trivial JS/TS constructs (see [src/core/debounce/debounce.ts](../../src/core/debounce/debounce.ts) as the reference style).
    - Explain _why_ this construct was chosen over weaker alternatives (`unknown` vs `any`, `TArgs extends unknown[]` vs `any[]`, `WeakMap` vs `Map`, `() => Promise<T>` thunk vs eager `Promise<T>`, `finally` slot release, `Object.is` vs `===`, etc.).
 3. **Trailing `//` Markdown sections (optional for deep topics):**
    - Rendered as rich Markdown in the Playground **Problem** tab (see [src/core/deepEqual.ts](../../src/core/deepEqual.ts) and [src/core/deepClone.ts](../../src/core/deepClone.ts)).

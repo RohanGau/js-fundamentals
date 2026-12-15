@@ -31,9 +31,9 @@
    - For concurrency tests, use a `createDeferred<T>()` helper to control exact resolution/rejection timing.
 4. **Re-export in barrel (if public library API):** Add to [src/index.ts](../../src/index.ts).
 5. **Verify:**
-   - `npx vitest run src/__tests__/<name>.test.ts` (and `npm test`)
-   - `npm run check`
-   - `npm run build`
+   - `npx vitest run src/__tests__/<name>.test.ts` (and `pnpm test`)
+   - `pnpm typecheck`
+   - `pnpm build`
 
 ---
 

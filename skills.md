@@ -8,16 +8,16 @@ Central onboarding, architecture, harness, and senior-interview practice guide f
 
 ## Quick Commands
 
-| Command                             | What it does                                                                                      |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `npm test`                          | Run all Vitest suites once (`src/**/*.test.ts`)                                                   |
-| `npm run test:watch`                | Run Vitest in watch mode                                                                          |
-| `npm run check`                     | Type-check both `tsconfig.json` (library) and `playground/tsconfig.json` (playground/demos/tests) |
-| `npm run build`                     | Compile `src/` library to `dist/` (excludes `*.test.ts`, `*.demo.ts`, `src/__tests__`)            |
-| `npm run dev`                       | Start Vite playground (`:3000`) + Vitest UI (`:51204`, writes `playground/.vitest-report.json`)   |
-| `npm run serve` / `npm run dev:app` | Start Vite playground alone                                                                       |
-| `npm run test:ui`                   | Start Vitest UI alone                                                                             |
-| `npm run clean`                     | Remove `dist/`                                                                                    |
+| Command                       | What it does                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| `pnpm test`                   | Run all Vitest suites once (`src/**/*.test.ts`)                                                   |
+| `pnpm test:watch`             | Run Vitest in watch mode                                                                          |
+| `pnpm typecheck`              | Type-check both `tsconfig.json` (library) and `playground/tsconfig.json` (playground/demos/tests) |
+| `pnpm build`                  | Compile `src/` library to `dist/` (excludes `*.test.ts`, `*.demo.ts`, `src/__tests__`)            |
+| `pnpm dev`                    | Start Vite playground (`:3000`) + Vitest UI (`:51204`, writes `playground/.vitest-report.json`)   |
+| `pnpm serve` / `pnpm dev:app` | Start Vite playground alone                                                                       |
+| `pnpm test:ui`                | Start Vitest UI alone                                                                             |
+| `pnpm clean`                  | Remove `dist/`                                                                                    |
 
 ---
 
