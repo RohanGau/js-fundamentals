@@ -5,10 +5,10 @@
 export function myReduce<T, U>(
   array: ArrayLike<T>,
   callbackFn: (previousValue: U, currentValue: T, currentIndex: number, array: T[]) => U,
-  initialValue?: U,
+  initialValue?: U
 ): U {
-  if (typeof callbackFn !== "function") {
-    throw new TypeError("callbackFn is not a function");
+  if (typeof callbackFn !== 'function') {
+    throw new TypeError('callbackFn is not a function');
   }
 
   const O = Object(array);
@@ -29,7 +29,7 @@ export function myReduce<T, U>(
       k++;
     }
     if (!found) {
-      throw new TypeError("Reduce of empty array with no initial value");
+      throw new TypeError('Reduce of empty array with no initial value');
     }
   }
 
@@ -46,7 +46,7 @@ declare global {
   interface Array<T> {
     myReduce<U>(
       callbackFn: (previousValue: U, currentValue: T, currentIndex: number, array: T[]) => U,
-      initialValue?: U,
+      initialValue?: U
     ): U;
   }
 }
@@ -56,7 +56,7 @@ if (!Array.prototype.myReduce) {
   Array.prototype.myReduce = function myReducePolyfill<T, U>(
     this: T[],
     callbackFn: (previousValue: U, currentValue: T, currentIndex: number, array: T[]) => U,
-    initialValue?: U,
+    initialValue?: U
   ): U {
     return myReduce(this, callbackFn, initialValue as U);
   };

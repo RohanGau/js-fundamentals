@@ -46,7 +46,7 @@ export const defineDemo = (demo: Demo): Demo => demo;
 export interface TimelineLine {
   at: number;
   text: string;
-  source: "log" | "console";
+  source: 'log' | 'console';
 }
 
 export interface CaseResult {
@@ -66,25 +66,23 @@ export async function runCase(c: DemoCase): Promise<CaseResult> {
   const timeline: TimelineLine[] = [];
   const at = () => Math.round(performance.now() - started);
 
-  const push = (source: TimelineLine["source"], parts: unknown[]) => {
+  const push = (source: TimelineLine['source'], parts: unknown[]) => {
     timeline.push({
       at: at(),
       source,
-      text: parts
-        .map((p) => (typeof p === "string" ? p : safeStringify(p)))
-        .join(" "),
+      text: parts.map((p) => (typeof p === 'string' ? p : safeStringify(p))).join(' '),
     });
   };
 
   // Capture console output for the duration of the case. src/core/deepEqual.ts logs on every
   // recursion; today that output only reaches devtools, which makes it invisible on the page.
   const native = { log: console.log, warn: console.warn, error: console.error };
-  console.log = (...a: unknown[]) => push("console", a);
-  console.warn = (...a: unknown[]) => push("console", a);
-  console.error = (...a: unknown[]) => push("console", a);
+  console.log = (...a: unknown[]) => push('console', a);
+  console.warn = (...a: unknown[]) => push('console', a);
+  console.error = (...a: unknown[]) => push('console', a);
 
   const ctx: DemoContext = {
-    log: (...parts) => push("log", parts),
+    log: (...parts) => push('log', parts),
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),
     elapsed: at,
   };
@@ -119,9 +117,9 @@ export async function runCase(c: DemoCase): Promise<CaseResult> {
 
 /** Minimal stringify for timeline text. The rich renderer lives in inspect.ts. */
 function safeStringify(v: unknown): string {
-  if (typeof v === "bigint") return `${v}n`;
-  if (typeof v === "symbol") return v.toString();
-  if (typeof v === "function") return `[Function: ${v.name || "anonymous"}]`;
+  if (typeof v === 'bigint') return `${v}n`;
+  if (typeof v === 'symbol') return v.toString();
+  if (typeof v === 'function') return `[Function: ${v.name || 'anonymous'}]`;
   try {
     return JSON.stringify(v) ?? String(v);
   } catch {

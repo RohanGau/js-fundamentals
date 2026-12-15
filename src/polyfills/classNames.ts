@@ -2,7 +2,15 @@
 // It supports strings, numbers, booleans, functions, arrays, and objects with truthy/falsey toggles.
 
 export type ClassDictionary = Record<string, boolean | null | undefined | number | string>;
-export type ClassValue = ClassDictionary | ClassValue[] | string | number | boolean | null | undefined | (() => ClassValue);
+export type ClassValue =
+  | ClassDictionary
+  | ClassValue[]
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | (() => ClassValue);
 
 /**
  * Build a space-separated class string with deterministic precedence.
@@ -19,12 +27,12 @@ export function classNames(...values: ClassValue[]): string {
       return;
     }
 
-    if (typeof value === "function") {
+    if (typeof value === 'function') {
       push(value());
       return;
     }
 
-    if (typeof value === "object") {
+    if (typeof value === 'object') {
       for (const [key, flag] of Object.entries(value)) {
         if (flag) {
           classes.add(key);
@@ -35,14 +43,14 @@ export function classNames(...values: ClassValue[]): string {
       return;
     }
 
-    if (typeof value === "string" || typeof value === "number") {
+    if (typeof value === 'string' || typeof value === 'number') {
       const trimmed = String(value).trim();
       if (trimmed) classes.add(trimmed);
     }
   };
 
   values.forEach(push);
-  return Array.from(classes).join(" ");
+  return Array.from(classes).join(' ');
 }
 
 export default classNames;

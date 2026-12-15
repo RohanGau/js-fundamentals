@@ -27,12 +27,12 @@ One tab is the whole loop. The page **auto-discovers everything under `src/`** -
 file, hit save, and it appears in the sidebar with no registration anywhere. For each topic
 you get four tabs:
 
-| Tab | Source |
-|---|---|
+| Tab         | Source                                                                      |
+| ----------- | --------------------------------------------------------------------------- |
 | **Problem** | the leading `/** … */` block and any trailing `//` notes in the file itself |
-| **Code** | the file's source |
-| **Output** | its `.demo.ts` sidecar, or an auto-generated form over its exports |
-| **Tests** | live pass/fail from the real Vitest run, plus the full Vitest UI |
+| **Code**    | the file's source                                                           |
+| **Output**  | its `.demo.ts` sidecar, or an auto-generated form over its exports          |
+| **Tests**   | live pass/fail from the real Vitest run, plus the full Vitest UI            |
 
 Vite compiles TypeScript on the fly, so there is **no build step** -- edit `src/`, save, and
 the page re-runs the demo. `npm run serve` starts the app alone, without the test runner.
@@ -94,19 +94,25 @@ touch src/core/myTopic.demo.ts
 ```
 
 ```ts
-import { defineDemo } from "@pg/demo";
-import { myTopic } from "./myTopic.js";
+import { defineDemo } from '@pg/demo';
+import { myTopic } from './myTopic.js';
 
 export default defineDemo({
   cases: [
-    { label: "the basic case", run: () => myTopic(1, 2) },
+    { label: 'the basic case', run: () => myTopic(1, 2) },
 
     // ctx.log/wait/elapsed build a t=-stamped timeline -- this is how the
     // debounce and throttle demos show *when* things fire, not just how often.
-    { label: "timing", async run({ log, wait }) { log("start"); await wait(50); } },
+    {
+      label: 'timing',
+      async run({ log, wait }) {
+        log('start');
+        await wait(50);
+      },
+    },
 
     // expected throws render as a pass, not a failure
-    { label: "rejects bad input", throws: true, run: () => myTopic(null) },
+    { label: 'rejects bad input', throws: true, run: () => myTopic(null) },
   ],
 });
 ```
@@ -122,13 +128,13 @@ Differently-named files are still matched by scanning their imports.
 
 ## What's Covered
 
-| Category | Topics |
-|----------|--------|
-| **Array Polyfills** | `map`, `filter`, `reduce` |
-| **Promise Polyfills** | `Promise.all`, `Promise.any` |
-| **Utilities** | `classNames`, `flatten` |
-| **Core Patterns** | `debounce`, `throttle`, `curry`, `deepClone`, `deepEqual` |
-| **Advanced** | generators, data merge |
+| Category              | Topics                                                    |
+| --------------------- | --------------------------------------------------------- |
+| **Array Polyfills**   | `map`, `filter`, `reduce`                                 |
+| **Promise Polyfills** | `Promise.all`, `Promise.any`                              |
+| **Utilities**         | `classNames`, `flatten`                                   |
+| **Core Patterns**     | `debounce`, `throttle`, `curry`, `deepClone`, `deepEqual` |
+| **Advanced**          | generators, data merge                                    |
 
 Every topic above has a `.demo.ts` sidecar and a test suite.
 

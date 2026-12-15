@@ -8,16 +8,16 @@
    - Add interview-grade JSDoc + inline/trailing terminology notes (see [interview-practice.md](../interview/interview-practice.md)).
 2. **Create demo sidecar (recommended for async/timing/multi-case topics):** `src/<group>/<name>.demo.ts`
    ```ts
-   import { defineDemo } from "@pg/demo";
-   import { myTopic } from "./myTopic.js";
+   import { defineDemo } from '@pg/demo';
+   import { myTopic } from './myTopic.js';
 
    export default defineDemo({
-     title: "myTopic — concise summary",
+     title: 'myTopic — concise summary',
      cases: [
        {
-         label: "handles async timing",
+         label: 'handles async timing',
          async run({ log, wait }) {
-           log("start");
+           log('start');
            await wait(50);
            return myTopic();
          },
@@ -39,22 +39,22 @@
 
 ## Current Topic Inventory
 
-| Group | Module | Demo Sidecar | Test Suite |
-|---|---|---|---|
-| `core` | `curry.ts` | `curry.demo.ts` | `curry.test.ts` |
-| `core` | `dataMerge.ts` | `dataMerge.demo.ts` | `dataMerge.test.ts` |
-| `core` | `debounce.ts` | `debounce.demo.ts` | `debounce.test.ts` |
-| `core` | `deepClone.ts` | `deepClone.demo.ts` | `deepClone.test.ts` |
-| `core` | `deepEqual.ts` | `deepEqual.demo.ts` | `deepEqual.test.ts` |
-| `core` | `generatorExamples.ts` | `generatorExamples.demo.ts` | `generatorExamples.test.ts` |
-| `core` | `memoize.ts` | `memoize.demo.ts` | `memoize.test.ts` |
-| `core` | `promiseAllDemo.ts` | `promiseAllDemo.demo.ts` | *(covered via polyfill)* |
-| `core` | `throttle.ts` | `throttle.demo.ts` | `throttle.test.ts` |
-| `polyfills` | `arrayFilter.ts` | `arrayFilter.demo.ts` | `arrayFilter.test.ts` |
-| `polyfills` | `arrayMap.ts` | `arrayMap.demo.ts` | `arrayMap.test.ts` |
-| `polyfills` | `arrayReduce.ts` | `arrayReduce.demo.ts` | `arrayReduce.test.ts` |
-| `polyfills` | `classNames.ts` | `classNames.demo.ts` | `classNames.test.ts` |
-| `polyfills` | `flatten.ts` | `flatten.demo.ts` | `flatten.test.ts` |
-| `polyfills` | `promiseAll.ts` | `promiseAll.demo.ts` | `promiseAll.test.ts` |
-| `polyfills` | `promiseAny.ts` | `promiseAny.demo.ts` | `promiseAny.test.ts` |
-| `patterns` | `AsynTaskQueue.ts` | `AsynTaskQueue.demo.ts` | `AsynTaskQueue.test.ts` |
+| Group       | Module                 | Demo Sidecar                | Test Suite                  |
+| ----------- | ---------------------- | --------------------------- | --------------------------- |
+| `core`      | `curry.ts`             | `curry.demo.ts`             | `curry.test.ts`             |
+| `core`      | `dataMerge.ts`         | `dataMerge.demo.ts`         | `dataMerge.test.ts`         |
+| `core`      | `debounce.ts`          | `debounce.demo.ts`          | `debounce.test.ts`          |
+| `core`      | `deepClone.ts`         | `deepClone.demo.ts`         | `deepClone.test.ts`         |
+| `core`      | `deepEqual.ts`         | `deepEqual.demo.ts`         | `deepEqual.test.ts`         |
+| `core`      | `generatorExamples.ts` | `generatorExamples.demo.ts` | `generatorExamples.test.ts` |
+| `core`      | `memoize.ts`           | `memoize.demo.ts`           | `memoize.test.ts`           |
+| `core`      | `promiseAllDemo.ts`    | `promiseAllDemo.demo.ts`    | _(covered via polyfill)_    |
+| `core`      | `throttle.ts`          | `throttle.demo.ts`          | `throttle.test.ts`          |
+| `polyfills` | `arrayFilter.ts`       | `arrayFilter.demo.ts`       | `arrayFilter.test.ts`       |
+| `polyfills` | `arrayMap.ts`          | `arrayMap.demo.ts`          | `arrayMap.test.ts`          |
+| `polyfills` | `arrayReduce.ts`       | `arrayReduce.demo.ts`       | `arrayReduce.test.ts`       |
+| `polyfills` | `classNames.ts`        | `classNames.demo.ts`        | `classNames.test.ts`        |
+| `polyfills` | `flatten.ts`           | `flatten.demo.ts`           | `flatten.test.ts`           |
+| `polyfills` | `promiseAll.ts`        | `promiseAll.demo.ts`        | `promiseAll.test.ts`        |
+| `polyfills` | `promiseAny.ts`        | `promiseAny.demo.ts`        | `promiseAny.test.ts`        |
+| `patterns`  | `AsynTaskQueue.ts`     | `AsynTaskQueue.demo.ts`     | `AsynTaskQueue.test.ts`     |

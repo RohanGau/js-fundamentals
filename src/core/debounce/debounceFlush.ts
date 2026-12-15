@@ -28,7 +28,7 @@ export interface DebounceFlush<TArgs extends unknown[]> {
 // consuming it."
 export function debounceFlush<TArgs extends unknown[]>(
   fn: (...args: TArgs) => unknown,
-  wait: number = 0,
+  wait: number = 0
 ): DebounceFlush<TArgs> {
   // 3. Environment-Agnostic Timer Handle (`ReturnType<typeof setTimeout> | null`)
   // What it is: Resolves to `number` in browsers or `NodeJS.Timeout` under `@types/node`.

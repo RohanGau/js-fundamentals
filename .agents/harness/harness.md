@@ -5,6 +5,7 @@
 Adding a file `src/<group>/<name>.ts` automatically registers a topic in the Playground sidebar with **zero manual configuration** and updates live via Vite HMR (`import.meta.hot.accept`).
 
 `playground/registry.ts` scans:
+
 - `IMPL` / `IMPL_RAW`: `/src/**/*.ts`, excluding `*.test.ts`, `*.demo.ts`, `*.d.ts`, `src/index.ts`.
 - `DEMOS`: `/src/**/*.demo.ts`.
 - `TEST_RAW`: `/src/**/*.test.ts` (loaded as raw text only — never imported in the browser, because Vitest globals do not exist in browser runtime).
@@ -38,6 +39,7 @@ URL hash routing follows `#/<group>/<name>/<tab>` (e.g. `#/core/throttle/output`
 ## Dev Server & Proxy Wiring (`vite.config.ts` & `package.json`)
 
 Running `npm run dev` launches two processes via `concurrently`:
+
 1. **Vite (`:3000`, `strictPort: true`):** Serves `/playground/index.html` and proxies Vitest endpoints:
    - `/__vitest_api__` → `ws://localhost:51204` (`ws: true`, matched first)
    - `/__vitest__` → `http://localhost:51204` (note: iframe uses trailing slash `/__vitest__/`)

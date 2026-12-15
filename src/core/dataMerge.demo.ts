@@ -1,21 +1,21 @@
-import { defineDemo } from "@pg/demo";
-import dataMerge from "./dataMerge.js";
+import { defineDemo } from '@pg/demo';
+import dataMerge from './dataMerge.js';
 
 export default defineDemo({
-  title: "Merge workout sessions per user",
+  title: 'Merge workout sessions per user',
   cases: [
     {
-      label: "durations sum, equipment is union-ed and sorted",
+      label: 'durations sum, equipment is union-ed and sorted',
       run: () =>
         dataMerge([
-          { user: 8, duration: 50, equipment: ["bench"] },
-          { user: 7, duration: 150, equipment: ["dumbbell", "kettlebell"] },
-          { user: 8, duration: 50, equipment: ["bench"] },
-          { user: 7, duration: 150, equipment: ["bench", "kettlebell"] },
+          { user: 8, duration: 50, equipment: ['bench'] },
+          { user: 7, duration: 150, equipment: ['dumbbell', 'kettlebell'] },
+          { user: 8, duration: 50, equipment: ['bench'] },
+          { user: 7, duration: 150, equipment: ['bench', 'kettlebell'] },
         ]),
     },
     {
-      label: "first-seen order is preserved (Map iteration order)",
+      label: 'first-seen order is preserved (Map iteration order)',
       run: () =>
         dataMerge([
           { user: 3, duration: 10, equipment: [] },
@@ -23,6 +23,6 @@ export default defineDemo({
           { user: 3, duration: 5, equipment: [] },
         ]).map((s) => s.user),
     },
-    { label: "empty input", run: () => dataMerge([]) },
+    { label: 'empty input', run: () => dataMerge([]) },
   ],
 });

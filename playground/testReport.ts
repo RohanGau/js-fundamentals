@@ -10,14 +10,14 @@
 export interface AssertionResult {
   title: string;
   fullName: string;
-  status: "passed" | "failed" | "pending" | "skipped" | "todo";
+  status: 'passed' | 'failed' | 'pending' | 'skipped' | 'todo';
   duration?: number;
   failureMessages?: string[];
 }
 
 export interface FileResult {
   name: string; // absolute path
-  status: "passed" | "failed";
+  status: 'passed' | 'failed';
   assertionResults: AssertionResult[];
 }
 
@@ -28,9 +28,9 @@ export interface Report {
   testResults: FileResult[];
 }
 
-export type TopicStatus = "passed" | "failed" | "none";
+export type TopicStatus = 'passed' | 'failed' | 'none';
 
-const REPORT_URL = "/playground/.vitest-report.json";
+const REPORT_URL = '/playground/.vitest-report.json';
 
 /*
  * Vitest's watch mode rewrites the JSON report with ONLY the files it just re-ran — edit
@@ -42,7 +42,7 @@ const REPORT_URL = "/playground/.vitest-report.json";
  * entry behind until the next full `npm test` — acceptable for a dev-only panel.)
  */
 const accumulated = new Map<string, FileResult>();
-let lastRaw = "";
+let lastRaw = '';
 
 function merged(): Report | null {
   if (accumulated.size === 0) return null;
@@ -51,8 +51,8 @@ function merged(): Report | null {
   return {
     testResults,
     numTotalTests: all.length,
-    numPassedTests: all.filter((a) => a.status === "passed").length,
-    numFailedTests: all.filter((a) => a.status === "failed").length,
+    numPassedTests: all.filter((a) => a.status === 'passed').length,
+    numFailedTests: all.filter((a) => a.status === 'failed').length,
   };
 }
 
@@ -77,11 +77,11 @@ export async function fetchReport(): Promise<Report | null> {
 export function resultsFor(report: Report | null, testPaths: string[]): FileResult[] {
   if (!report?.testResults || testPaths.length === 0) return [];
   return report.testResults.filter((f) =>
-    testPaths.some((p) => f.name.replace(/\\/g, "/").endsWith(p)),
+    testPaths.some((p) => f.name.replace(/\\/g, '/').endsWith(p))
   );
 }
 
 export function statusOf(files: FileResult[]): TopicStatus {
-  if (files.length === 0) return "none";
-  return files.some((f) => f.status === "failed") ? "failed" : "passed";
+  if (files.length === 0) return 'none';
+  return files.some((f) => f.status === 'failed') ? 'failed' : 'passed';
 }

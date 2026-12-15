@@ -5,10 +5,10 @@
 export function myMap<T, U>(
   array: ArrayLike<T>,
   callbackFn: (value: T, index: number, array: T[]) => U,
-  thisArg?: any,
+  thisArg?: any
 ): U[] {
-  if (typeof callbackFn !== "function") {
-    throw new TypeError("callbackFn is not a function");
+  if (typeof callbackFn !== 'function') {
+    throw new TypeError('callbackFn is not a function');
   }
 
   const O = Object(array);
@@ -26,10 +26,7 @@ export function myMap<T, U>(
 
 declare global {
   interface Array<T> {
-    myMap<U>(
-      callbackFn: (value: T, index: number, array: T[]) => U,
-      thisArg?: any,
-    ): U[];
+    myMap<U>(callbackFn: (value: T, index: number, array: T[]) => U, thisArg?: any): U[];
   }
 }
 
@@ -38,7 +35,7 @@ if (!Array.prototype.myMap) {
   Array.prototype.myMap = function myMapPolyfill<T, U>(
     this: T[],
     callbackFn: (value: T, index: number, array: T[]) => U,
-    thisArg?: any,
+    thisArg?: any
   ): U[] {
     return myMap(this, callbackFn, thisArg);
   };
