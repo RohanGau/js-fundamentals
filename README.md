@@ -2,6 +2,8 @@
 
 Production-grade implementations of core JavaScript concepts, polyfills, and interview-ready patterns -- all in TypeScript with tests.
 
+Live playground: https://rohangautam.dev/js/ (stage: https://stage.rohangautam.dev/js/). The live site shows the source, demo and test files; run `pnpm dev` locally for live test results.
+
 ## Setup
 
 ```bash
@@ -41,7 +43,10 @@ the page re-runs the demo. `pnpm serve` starts the app alone, without the test r
 
 ```bash
 pnpm typecheck     # type-check both projects (library + playground/demos/tests)
-pnpm verify        # check + typecheck + test + build
+pnpm verify        # check + typecheck + test + build + build:site
+pnpm build:site    # static playground into dist-site/ (base /js/)
+pnpm preview       # build:site, then serve http://localhost:8789/js/
+pnpm vitals        # after build:site: Lighthouse Core Web Vitals budgets
 pnpm build         # compile src/ to dist/ (library build; the playground never needs it)
 pnpm clean         # remove dist/
 pnpm test:ui       # Vitest UI alone, without the playground

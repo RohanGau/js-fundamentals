@@ -22,5 +22,7 @@ Answers to questions already asked. Agents: check here before asking; add a line
 
 ## Deploy
 
-- Planned: public playground at `rohangautam.dev/js/` (stage `stage.rohangautam.dev/js/`) with a Web Vitals gate, like `/dsa/`.
+- Public playground at `rohangautam.dev/js/` (stage `stage.rohangautam.dev/js/`), deployed by CI per branch ([ADR-0002](../adr/0002-deploy-playground-at-js-path.md)).
+- The static site hides the Vitest UI and live report; it shows a message to run `pnpm dev` ([ADR-0002](../adr/0002-deploy-playground-at-js-path.md)).
+- Web Vitals: blocking Lighthouse budgets gate the deploy ([ADR-0003](../adr/0003-web-vitals-budgets.md)).
 - Cloudflare secrets: GitHub Environments `stage` and `production`. The user sets `CLOUDFLARE_API_TOKEN`; agents never handle it.
