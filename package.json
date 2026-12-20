@@ -73,5 +73,10 @@
   "packageManager": "pnpm@10.14.0",
   "engines": {
     "node": ">=22.19.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "dompurify": ">=3.5.0"
+    }
   }
 }
