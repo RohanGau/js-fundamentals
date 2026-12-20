@@ -3,7 +3,7 @@
 ## How to Add a New Topic
 
 1. **Create implementation:** `src/<group>/<name>/<name>.ts` (`core`, `polyfills`, or `patterns`).
-   - Export both named symbol(s) and `export default` so tests, `src/index.ts`, and `playground/introspect.ts` all work seamlessly.
+   - Export both named symbol(s) and `export default` so tests, `src/index.ts`, and the playground demos all work seamlessly.
    - Keep modules pure at import time (no top-level calls, timers, or `console.log`).
    - Add interview-grade JSDoc + inline/trailing terminology notes (see [interview-practice.md](../interview/interview-practice.md)).
 2. **Create demo sidecar (recommended for async/timing/multi-case topics):** `src/<group>/<name>/<name>.demo.ts`

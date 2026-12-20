@@ -1,37 +1,31 @@
 # Dev, Test & Playground Harness
 
-## Zero-Registration Auto-Discovery (`playground/registry.ts`)
+## Shared shell, thin adapter
 
-Adding a file `src/<group>/<name>.ts` automatically registers a topic in the Playground sidebar with **zero manual configuration** and updates live via Vite HMR (`import.meta.hot.accept`).
+The playground uses the shell shared with `data-structure-and-algorithm` ([ADR-0004](../../docs/adr/0004-shared-playground-shell.md), CONVENTIONS "Playground shell"). `playground/shell/` is a byte-identical copy of `data-structure-and-algorithm/playground/src/shell/`: never edit it here; change it there, run its tests, then copy the folder. `pnpm consistency` in `frontend-architecture-lab` fails on drift.
 
-`playground/registry.ts` scans:
+This repo's adapter:
 
-- `IMPL` / `IMPL_RAW`: `/src/**/*.ts`, excluding `*.test.ts`, `*.demo.ts`, `*.d.ts`, `src/index.ts`.
-- `DEMOS`: `/src/**/*.demo.ts`.
-- `TEST_RAW`: `/src/**/*.test.ts` (loaded as raw text only — never imported in the browser, because Vitest globals do not exist in browser runtime).
+- `playground/fsPlugin.ts` (dev only): `/__fs/list|read|write` for `src/<group>/<name>/*`. Only `.ts` files are writable; `.md` and `.html` are listed. Same-origin and JSON guards; pushes a `pg:fs` HMR event so the sidebar follows file changes.
+- `playground/api.ts`: the dev source (the file API) and the static source (lazy `?raw` globs, edits in `localStorage`).
+- `playground/App.tsx`: maps folders to units, builds the Run entry for `.demo.ts` cases, and adds the dev-only Vitest badge and panel.
+- `playground/demo.ts`, `inspect.ts`: bundled into the worker as `@pg/demo` and `@pg/inspect`.
+- `playground/testReport.ts`: reads `playground/.vitest-report.json` (dev only).
 
-> **Vite constraint:** `IMPL` and `IMPL_RAW` glob arrays inside `playground/registry.ts` must remain duplicated as static string literals. Hoisting them to a shared constant causes Vite's static analyzer to emit an empty map.
+Adding `src/<group>/<name>/<name>.ts` makes the topic appear; there is no registry to update. Order and status badges come from `docs/TRACKER.md`.
 
 ---
 
-## The 4-Tab Topic Pipeline (`playground/App.tsx`)
+## Sections
 
-URL hash routing follows `#/<group>/<name>/<tab>` (e.g. `#/core/throttle/output`):
+URL hash `#/<group>/<name>/<section>` (e.g. `#/core/throttle/run`). Old `problem` and `output` hashes redirect to `overview` and `run`.
 
-1. **Problem Tab (`playground/doc.ts`)**
-   - Extracts the leading `/** ... */` JSDoc block and all trailing `//` comment lines from the implementation file.
-   - Renders Markdown via `marked`, or preserves preformatted ASCII diagrams (such as `deepClone.ts` memory diagrams) when non-markdown formatting is detected.
-2. **Code Tab**
-   - Displays raw TypeScript source loaded via Vite's `?raw` import.
-3. **Output Tab (`playground/demo.ts`, `playground/introspect.ts`, `playground/inspect.ts`)**
-   - **If `<name>.demo.ts` exists:** Runs each case in `defineDemo({ title, cases })` with `DemoContext` (`log`, `wait`, `elapsed`), captures `console.*` timeline entries with millisecond timestamps, and treats `throws: true` as an expected pass.
-   - **If no `.demo.ts` exists:** Falls back to `introspect(mod)` — inspects exported functions/async functions/generators/iterables/classes, detects `Array.prototype.<name>` installs, and provides an interactive JS expression evaluator using `inspect()` (which formats cycles, `Map`, `Set`, and `Symbol` safely).
-4. **Tests Tab (`playground/testReport.ts`, `playground/App.tsx`)**
-   - Resolves tests in priority order:
-     1. Colocated: `src/<group>/<name>/<name>.test.ts` (topic = folder `src/<group>/<name>/` holding `<name>.ts`)
-     2. Fuzzy fallback: `resolveFuzzyTests()` scans test source text for imports matching `/<name>(.[jt]s)?`.
-   - Polls `playground/.vitest-report.json` every 2 seconds to update sidebar pass/fail badges and assertion lists.
-   - Embeds the live Vitest UI (`/__vitest__/`) via Vite's proxy.
+1. **Overview**: the leading `/** ... */` block and trailing `//` lines of `<name>.ts` (`shell/doc.ts`), rendered with `marked`, ASCII diagrams kept as-is. Falls back to the intro of `approach.md`.
+2. **Code**: Monaco, loaded on first open, editable. Cmd/Ctrl+S saves to disk in dev and to `localStorage` on the static site.
+3. **Run** (Cmd/Ctrl+Enter): esbuild-wasm bundles the (possibly edited) topic with its `.demo.ts` and runs it in a Web Worker. Each `defineDemo` case shows its value or error and its `console.*` timeline; `throws: true` counts as a pass. Runs time out after 15 s.
+4. **Tests** (Cmd/Ctrl+Shift+Enter): runs `<name>.test.ts` in the same worker (`describe`, `it`, `expect`, `vi` fake timers). In dev it also shows the saved-file results from the Vitest JSON report and the Vitest UI.
+5. **Approach**: `approach.md` rendered with `marked`.
+6. **Visualizer**: any `.html` in the folder, in a same-origin iframe, plus "open in new tab".
 
 ---
 

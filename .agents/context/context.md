@@ -20,7 +20,7 @@
 3. **`src/index.ts` (Barrel coverage):**
    - `AsynTaskQueue` (`./patterns/AsynTaskQueue/AsynTaskQueue.js`) is not yet re-exported from `src/index.ts`.
 4. **Minor naming / typing cleanups:**
-   - `src/patterns/AsynTaskQueue/AsynTaskQueue.ts` filename omits `c` in `Async` while the class is `AsyncTaskQueue` (demo & test match the filename so `registry.ts` binds them automatically).
+   - `src/patterns/AsynTaskQueue/AsynTaskQueue.ts` filename omits `c` in `Async` while the class is `AsyncTaskQueue` (demo & test match the filename, which is what the playground looks for).
    - `src/core/dataMerge/dataMerge.ts` uses boxed `String` instead of primitive `string`.
 5. **Interview terminology documentation coverage:**
    - `AsynTaskQueue.ts`, `debounce.ts`, `deepEqual.ts`, and `deepClone.ts` have detailed explanation notes; the remaining modules still need full line-by-line / terminology notes added.

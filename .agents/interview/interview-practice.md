@@ -15,7 +15,7 @@ The long-form explanation of each topic (what it is, interview pitch, runtime me
 
 ## Documentation Format (Playground-Compatible)
 
-`playground/doc.ts` parses comments directly from each implementation file for the **Problem** tab, and the **Code** tab shows inline comments alongside the code:
+`playground/shell/doc.ts` parses comments directly from each implementation file for the **Overview** section, and the **Code** tab shows inline comments alongside the code:
 
 1. **Leading JSDoc block (`/** ... */`):**
    - Problem statement, mental model, and core invariant (1–5 concise lines or structured sections).

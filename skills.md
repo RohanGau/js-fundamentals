@@ -42,5 +42,5 @@ Antigravity workspace skill entrypoint (progressive disclosure): [.agents/skills
 2. **Explicit `.js` extensions** on all relative imports inside `src/` (including `*.test.ts` and `*.demo.ts`) because `tsconfig.json` uses `"module": "NodeNext"`.
 3. **No top-level side effects** in `src/<group>/<name>/<name>.ts` — both Vitest and the browser playground import implementation modules directly. Put runnable examples in `src/<group>/<name>/<name>.demo.ts`.
 4. **Named + `default` exports** in implementation files, and re-export public library symbols from `src/index.ts`.
-5. **Keep glob arrays duplicated** literally in `playground/registry.ts` (`IMPL` and `IMPL_RAW`) so Vite's static analyzer discovers topics.
+5. **Do not edit `playground/shell/`**: it is copied byte-identical from `data-structure-and-algorithm` (ADR-0004); change it there first.
 6. **Document for 7+ YOE interviews** — every implementation should explain _why_ its JS runtime mechanics and TS types are written that way.

@@ -1,13 +1,15 @@
 # Handoff
 
-_Last updated: 2026-12-20, WS7 cross-repo docs, skills parity and consistency check._
+_Last updated: 2026-12-20, shared playground shell (ADR-0004)._
 
 ## Now
 
+- Shared playground shell ([ADR-0004](../adr/0004-shared-playground-shell.md)): `playground/shell/` is a byte-identical copy of the DSA shell; change it there first. Sections Overview, Code (editable Monaco), Run (demo cases on edited code), Tests (in-browser harness, plus the live Vitest report in dev), Approach, Visualizer. `App.tsx`, `api.ts` and `fsPlugin.ts` are the adapter. 226/226 tests pass in the harness.
 - WS7: TRACKER has a shared Decisions index (sibling ADR links); AGENTS.md follows the shared skeleton; new skills `start-topic` and `save-context`; `check-agents.mjs` is identical to the other repos (repo-specific part in `check-agents.local.mjs`); jsdom bumped to ^31.0.1 to match LAB. Cross-repo check: `pnpm consistency` in `frontend-architecture-lab`.
 - WS2 done (uncommitted): topics migrated with `git mv` to `src/<group>/<name>/` (`<name>.ts`, `.test.ts`, `.demo.ts`); all `src/__tests__/*` moved beside their topics; `debounce` and `debounceFlush` are separate folders; `promiseAllDemo` has a test. `docs/TRACKER.md` lists all 35 topics as `done`; `scripts/gate.mjs` (check, typecheck, test) blocks only on `done`.
 - Scripts: `build` = playground into `dist-site/`; `build:lib` = tsc into `dist/`, not in `verify` (nothing consumes `dist/`). `test` and `typecheck` go through the gate.
-- `playground/registry.ts` builds a topic only from `/src/<group>/<name>/<name>.ts`; topic ids are unchanged (`core/throttle`). Globs still literal and duplicated.
+- Units come from the file listing (`src/<group>/<name>/`); `registry.ts`, `introspect.ts` and `doc.ts` are gone. Topic ids are unchanged (`core/throttle`); old `#/<id>/problem` and `output` hashes redirect.
+- Vitest 5 UI needs its token: the dev Tests tab says so when `/__vitest__/` returns 403.
 - WS1 alignment: Vite 8, Vitest 5, plugin-react 6 ([docs/CONVENTIONS.md](../CONVENTIONS.md)). `vite.config.ts` flattens `index.html` in `writeBundle`.
 - Static playground at `/js/` ([ADR-0002](../adr/0002-deploy-playground-at-js-path.md)), vitals budgets ([ADR-0003](../adr/0003-web-vitals-budgets.md)), CI jobs `verify`, `vitals`, `deploy`.
 - `main` needs a PR and green `verify`; `develop` blocks force-push and deletion.
@@ -28,9 +30,9 @@ _Last updated: 2026-12-20, WS7 cross-repo docs, skills parity and consistency ch
 ## Assumptions made
 
 - All 35 topics start as `done` because each has passing tests; flip any to `wip` if its quality is not interview-ready.
-- No budget was loosened: there is no Monaco, so the strict TBT and score budgets hold.
+- No budget was loosened: Monaco loads only on the Code tab, so the strict TBT and score budgets hold (LCP 1670 ms, was 766).
 - The existing Cloudflare token scope (Workers Scripts, zone Workers Routes) is reused; the user decides.
 
 ## Suggested commit
 
-`refactor: topic folders, tracker gate, build/build:lib rename`
+`feat(playground): adopt the shared unit-first shell with an editable Monaco`

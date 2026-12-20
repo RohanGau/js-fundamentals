@@ -4,7 +4,7 @@ Instructions for any coding agent (Copilot, Claude Code, Codex, Cursor, Gemini) 
 
 ## What this repo is
 
-Rohan's pure JavaScript and TypeScript fundamentals: core utilities, polyfills and interview patterns, each with Vitest tests and a demo. A Vite + React playground shows every topic in the browser. The goal is **learning**, so the user writes the solutions.
+Rohan's pure JavaScript and TypeScript fundamentals: core utilities, polyfills and interview patterns, each with Vitest tests and a demo. A Vite + React playground shows, edits and runs every topic in the browser. The goal is **learning**, so the user writes the solutions.
 
 - Ecosystem: one of four repos in `~/work`: [rohan-fullstack-lab](https://github.com/RohanGau/rohan-fullstack-lab) (production), [js-fundamentals](https://github.com/RohanGau/js-fundamentals) (pure JS, `rohangautam.dev/js/`), [data-structure-and-algorithm](https://github.com/RohanGau/data-structure-and-algorithm) (DSA, `rohangautam.dev/dsa/`), [frontend-architecture-lab](https://github.com/RohanGau/frontend-architecture-lab) (labs, `rohangautam.dev/lab/`). This repo is the pure JS reference. Shared ADR index: [docs/TRACKER.md](docs/TRACKER.md#decisions-shared-index).
 - Topic list and status: [docs/TRACKER.md](docs/TRACKER.md).
@@ -25,7 +25,7 @@ Default to acting. If something is ambiguous, check PREFERENCES and the ADRs; if
 ```
 src/<group>/<name>/           # one topic: <name>.ts, <name>.test.ts, <name>.demo.ts, approach.md, optional visualizer.html
 docs/TRACKER.md               # one row per topic folder, status done/wip (read by scripts/gate.mjs)
-playground/                   # Vite + React playground (import.meta.glob auto-discovery)
+playground/                   # React playground: shared shell/ (copy of DSA) + adapter App.tsx, api.ts, fsPlugin.ts
 .agents/                      # architecture, harness, patterns, context, interview guides, skills
 docs/agents/                  # memory: HANDOFF, PREFERENCES, GLOSSARY
 docs/adr/                     # decisions about tooling and deploy
@@ -62,7 +62,7 @@ pnpm format          # prettier --write
 
 1. **The user writes the solutions.** Hints, tests, demos and approach notes are fine; do not write or replace a topic implementation unless asked.
 2. Never skip or delete failing tests to make a gate green.
-3. Keep `IMPL` and `IMPL_RAW` glob arrays literally duplicated in `playground/registry.ts`.
+3. Never edit `playground/shell/`: it is a byte-identical copy of the DSA shell (ADR-0004). Change it there, then copy the folder.
 
 ## Coding standards
 

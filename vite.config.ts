@@ -4,13 +4,16 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { fsPlugin } from './playground/fsPlugin.ts';
+import { trackerPlugin } from './playground/shell/vite.ts';
 
 const VITEST_UI_PORT = 51204;
+const tracker = trackerPlugin({ file: 'docs/TRACKER.md', root: 'src/' });
 
 export default defineConfig(({ command }) => ({
   // Root stays the repo root so the playground can import straight from ../src and so
   // Vite's fs.allow (which resolves to the workspace root) covers both directories.
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), fsPlugin(), tracker],
   resolve: {
     // `@/` is the UI source root in every repo (docs/CONVENTIONS.md, "UI library").
     alias: {
@@ -41,7 +44,7 @@ export default defineConfig(({ command }) => ({
   ...(command === 'build' && {
     base: '/js/',
     publicDir: new URL('./playground/public', import.meta.url).pathname,
-    plugins: [react(), tailwindcss(), flattenPlaygroundHtml(), copyVisualizers()],
+    plugins: [react(), tailwindcss(), tracker, flattenPlaygroundHtml(), copyVisualizers()],
     build: {
       outDir: new URL('./dist-site', import.meta.url).pathname,
       emptyOutDir: true,
