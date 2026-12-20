@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Toggle call times and see when a debounced function runs.">
+<title>Debounce - Visualizer</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0c10;--card:#12141a;--stage:#0d0f13;--pill:#181b22;--line:#343a4d;--text:#eef1f6;--sub:#c5cbd6;--muted:#a3abbd;--blue:#60a5fa;--blue-bg:#16284c;--btn:#26438e;--green:#86efac;--green-bg:#0f291a;--rose:#fecdd3;--rose-bg:#31121d;--amber:#fde68a;--amber-bg:#2e2410;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--tap:36px}
+@media (pointer:coarse){:root{--tap:44px}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+main{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 8px}
+p{margin:0 0 12px;color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+button,select,input{font:inherit;color:var(--text)}
+button{min-block-size:var(--tap);min-inline-size:var(--tap);padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:var(--pill);cursor:pointer}
+button.primary{background:var(--btn);border-color:var(--blue)}
+button:hover{border-color:var(--blue)}
+button[aria-pressed="true"]{background:var(--blue-bg);border-color:var(--blue);color:#cfe3ff}
+button:disabled{opacity:.5;cursor:not-allowed}
+select,input[type=number]{min-block-size:var(--tap);background:var(--pill);border:1px solid var(--line);border-radius:10px;padding:2px 8px}
+input[type=range]{inline-size:min(260px,100%);accent-color:var(--blue)}
+label{color:var(--sub)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+pre,code{font-family:var(--mono);font-size:.9rem}
+pre{margin:0;background:var(--stage);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;white-space:pre-wrap}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.box{background:var(--stage);border:1px solid var(--line);border-radius:10px;padding:10px;min-block-size:96px}
+.box h3{margin:0 0 6px;font-size:.85rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.box ol,.box ul{margin:0;padding-inline-start:20px}
+.box li{font-family:var(--mono);font-size:.9rem}
+.empty{color:var(--muted);font-style:italic}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.85rem;border:1px solid var(--line);background:var(--pill)}
+.ok{background:var(--green-bg);color:var(--green);border-color:var(--green)}
+.bad{background:var(--rose-bg);color:var(--rose);border-color:#fb7185}
+.warn{background:var(--amber-bg);color:var(--amber);border-color:#fbbf24}
+.status{min-block-size:3em;padding:10px 12px;border-radius:10px;background:var(--blue-bg);color:#dbeafe;border:1px solid var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px}
+.grid>*{min-inline-size:0;padding:0;border-radius:8px;text-align:center;font-family:var(--mono);font-size:.8rem}
+.cell{min-block-size:var(--tap);border:1px solid var(--line);background:var(--stage);color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:8px}
+.cell.on{background:var(--green-bg);color:var(--green);border-color:var(--green);font-weight:700}
+table{border-collapse:collapse;inline-size:100%}
+th,td{text-align:start;padding:6px 8px;border-bottom:1px solid var(--line);font-size:.92rem}
+th{color:var(--muted);font-weight:600}
+.bar{block-size:14px;border-radius:7px;background:var(--blue);min-inline-size:4px}
+.bar.rej{background:#fb7185}
+@media (prefers-reduced-motion:no-preference){.bar{transition:inline-size .2s}}
+.sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main>
+<h1>Debounce</h1>
+<p>Run only after the calls stop for `wait`. Toggle ticks to place calls on a virtual clock.</p>
+<div class="card">
+<div class="row"><label for="wait">wait: <output id="waitv"></output> ticks (1 tick = 100 ms)</label><input id="wait" type="range" min="1" max="10" value="4"></div>
+<div class="row"><span>Presets:</span><button data-p="burst">Burst</button><button data-p="steady">Steady</button><button data-p="spaced">Spaced</button><button data-p="clear">Clear</button></div>
+<h2>Calls (press a tick to toggle a call at that time)</h2>
+<div id="calls" class="grid" role="group" aria-label="Call timeline, 30 ticks"></div>
+<h2 style="margin-top:12px">Executions of the wrapped function</h2>
+<div id="runs" class="grid" aria-hidden="true"></div>
+<div id="out" class="status" role="status" aria-live="polite" style="margin-top:12px"></div>
+</div>
+<div class="card"><h2>Rule</h2><p>Every call cancels the pending timer and starts a new one. The function runs once, `wait` after the LAST call of a burst (trailing edge only).</p></div>
+</main>
+<script>
+const $=(id)=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+
+const N=30;
+const calls=new Set();
+const cells=[];
+for(let i=0;i<N;i++){
+ const b=el('button',null,String(i));b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','tick '+i+' ('+i*100+' ms)');
+ b.onclick=()=>{calls.has(i)?calls.delete(i):calls.add(i);draw()};
+ $('calls').append(b);cells.push(b);
+ $('runs').append(el('div','cell',''));
+}
+
+function sim(calls,w){
+ const runs=[];let timer=null;
+ for(let t=0;t<N;t++){
+  if(timer!==null&&timer===t){runs.push(t);timer=null}
+  if(calls.has(t)){clearTimeout_();setTimer(t)}
+ }
+ function clearTimeout_(){timer=null}
+ function setTimer(t){timer=t+w}
+ if(timer!==null&&timer<N)runs.push(timer);
+ return runs;
+}
+const PRE={burst:[2,3,4,5,6,7],steady:[0,3,6,9,12,15,18,21,24,27],spaced:[2,10,20],clear:[]};
+function draw(){
+ const w=+$('wait').value;$('waitv').textContent=w;
+ cells.forEach((b,i)=>b.setAttribute('aria-pressed',calls.has(i)?'true':'false'));
+ const runs=sim(calls,w);const rs=new Set(runs);
+ [...$('runs').children].forEach((c,i)=>{c.className='cell'+(rs.has(i)?' on':'');c.textContent=rs.has(i)?'run':''});
+ const n=calls.size;
+ $('out').textContent=n===0?'Toggle some ticks to add calls.':n+' call'+(n>1?'s':'')+' -> '+runs.length+' execution'+(runs.length===1?'':'s')+(runs.length?' at tick '+runs.join(', '):'')+(true?'. Each burst runs once, wait ticks after its last call.':'. Dropped calls: '+(n-runs.length)+'.');
+}
+$('wait').oninput=draw;
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{calls.clear();PRE[b.dataset.p].forEach(i=>calls.add(i));draw()});
+calls.clear();PRE.burst.forEach(i=>calls.add(i));draw();
+
+</script>
+</body>
+</html>

@@ -14,7 +14,7 @@ import {
 } from './introspect';
 import { fetchReport, resultsFor, statusOf, type Report, type TopicStatus } from './testReport';
 
-const TABS = ['problem', 'code', 'output', 'tests'] as const;
+const TABS = ['problem', 'approach', 'code', 'output', 'tests'] as const;
 type Tab = (typeof TABS)[number];
 
 /* ── url hash: #/core/throttle/output ───────────────────────────────────────
@@ -22,7 +22,7 @@ type Tab = (typeof TABS)[number];
  * can still trigger (it is not a component, so react-refresh cannot accept it).
  */
 function readHash(): { id?: string; tab: Tab } {
-  const m = /^#\/(.+?)\/(problem|code|output|tests)$/.exec(location.hash);
+  const m = /^#\/(.+?)\/(problem|approach|code|output|tests)$/.exec(location.hash);
   if (m) return { id: m[1], tab: m[2] as Tab };
   const only = /^#\/(.+)$/.exec(location.hash);
   return { id: only?.[1], tab: 'problem' };
@@ -134,6 +134,7 @@ export default function App() {
             </header>
             <div className="panel">
               {tab === 'problem' && <ProblemTab topic={current} />}
+              {tab === 'approach' && <ApproachTab topic={current} />}
               {tab === 'code' && <CodeTab topic={current} />}
               {tab === 'output' && <OutputTab topic={current} />}
               {tab === 'tests' && (
@@ -205,6 +206,35 @@ function ProblemTab({ topic }: { topic: Topic }) {
             <pre className="ascii">{notes}</pre>
           )}
         </>
+      )}
+    </article>
+  );
+}
+
+function ApproachTab({ topic }: { topic: Topic }) {
+  const [md, setMd] = useState<string | null>(null);
+  useEffect(() => {
+    setMd(null);
+    if (topic.loadApproach) void topic.loadApproach().then(setMd);
+  }, [topic]);
+
+  return (
+    <article className="doc">
+      {topic.visualizerUrl && (
+        <p>
+          <a href={topic.visualizerUrl} target="_blank" rel="noreferrer">
+            Open visualizer →
+          </a>
+        </p>
+      )}
+      {!topic.loadApproach ? (
+        <p className="empty">
+          No approach note yet. Add <code>approach.md</code> beside <code>{topic.srcPath}</code>.
+        </p>
+      ) : md === null ? (
+        <p className="empty">Loading…</p>
+      ) : (
+        <div dangerouslySetInnerHTML={{ __html: marked.parse(md) as string }} />
       )}
     </article>
   );
@@ -460,8 +490,8 @@ function TestsTab({
         <div className="empty-state">
           <p>No tests for this topic yet.</p>
           <p>
-            Create <code>src/__tests__/{topic.name}.test.ts</code> and the badge plus results appear
-            here.
+            Create <code>{`src/${topic.id}/${topic.name}.test.ts`}</code> and the badge plus results
+            appear here.
           </p>
         </div>
       ) : (

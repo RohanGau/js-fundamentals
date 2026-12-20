@@ -20,12 +20,12 @@ Drivers: no server to run; the same branch-based CI deploy as `/dsa/` and the la
 
 Option 2, at `rohangautam.dev/js/` (stage: `stage.rohangautam.dev/js/`).
 
-- `vite build` (the `build:site` script) writes `dist-site/` with `base: '/js/'`. The tsc library build keeps `dist/` (`"main": "dist/index.js"`), so the two never mix.
+- `vite build` (the `build` script; named `build:site` until 2026-12-20) writes `dist-site/` with `base: '/js/'`. The tsc library build is `build:lib` and keeps `dist/` (`"main": "dist/index.js"`), so the two never mix.
 - The Vite root stays the repo root, because `registry.ts` globs `/src/**`, which resolves against the root. The build input is `playground/index.html`, and a small plugin emits it as `index.html`.
 - Dev-only features are guarded by `import.meta.env.DEV`: the Vitest UI iframe and link, the `/__vitest__` probe, and the report polling in `testReport.ts`. The static site shows "Run `pnpm dev` locally for live tests". Source, demo and test viewers still work because they are bundled with `import.meta.glob`.
 - Hosting: Worker `js` (`js-stage` for stage), static assets only, `[assets] base_path = "/js"` in `wrangler.toml`. Routes are exactly `rohangautam.dev/js` and `rohangautam.dev/js/*`. Before this, `https://rohangautam.dev/js/` answered 404 from Next, so there is no clash.
 - Headers (`playground/public/_headers`): `default-src 'self'`, scripts from `'self'` and the Cloudflare Web Analytics beacon. No `'wasm-unsafe-eval'` and no `worker-src`: the playground needs neither (0 console or CSP errors in Chrome).
-- CI: `verify` also runs `build:site`. Job `deploy` needs `verify` and `vitals`, runs on push only: `develop` deploys stage, `main` deploys production, then curls the URL. Secrets live in GitHub Environments `stage` (develop only) and `production` (main only). `CLOUDFLARE_ACCOUNT_ID` is set in both; the user sets `CLOUDFLARE_API_TOKEN`.
+- CI: `verify` also runs `build`. Job `deploy` needs `verify` and `vitals`, runs on push only: `develop` deploys stage, `main` deploys production, then curls the URL. Secrets live in GitHub Environments `stage` (develop only) and `production` (main only). `CLOUDFLARE_ACCOUNT_ID` is set in both; the user sets `CLOUDFLARE_API_TOKEN`.
 
 ## Consequences
 

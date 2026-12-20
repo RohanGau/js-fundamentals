@@ -5,13 +5,17 @@ export interface Topic {
   id: string; // "core/throttle" — stable, hash-safe
   group: string; // "core" | "polyfills"
   name: string; // "throttle"
-  srcPath: string; // "/src/core/throttle.ts"
+  srcPath: string; // "/src/core/throttle/throttle.ts"
   loadModule: () => Promise<Record<string, unknown>>;
   loadSource: () => Promise<string>;
   demoPath?: string;
   loadDemo?: () => Promise<{ default: Demo }>;
   testPath?: string;
   loadTestSource?: () => Promise<string>;
+  /** Raw markdown of <topic>/approach.md, when present. */
+  loadApproach?: () => Promise<string>;
+  /** Served path of <topic>/visualizer.html (standalone page, opened in a new tab). */
+  visualizerUrl?: string;
 }
 
 /*
@@ -47,25 +51,39 @@ const TEST_RAW = import.meta.glob<string>('/src/**/*.test.ts', {
   import: 'default',
 });
 
-const idOf = (p: string) => p.slice('/src/'.length).replace(/\.ts$/, '');
+// Optional teaching files beside each topic. Both are auto-discovered, no registration.
+const APPROACH_RAW = import.meta.glob<string>('/src/**/approach.md', {
+  query: '?raw',
+  import: 'default',
+});
+// Keys only (existence check); the HTML itself is never loaded here. The page is served as a
+// standalone file: by Vite at /src/... in dev, and copied to dist-site/<group>/<name>/ by the
+// copy-visualizers plugin in vite.config.ts for the static site.
+const VISUALIZERS = import.meta.glob<string>('/src/**/visualizer.html', {
+  query: '?raw',
+  import: 'default',
+});
+
+const TOPIC_FILE = /^\/src\/([^/]+)\/([^/]+)\/\2\.ts$/;
 
 function build(): Topic[] {
+  // One topic per folder: /src/<group>/<name>/<name>.ts. Helper files in a topic folder are skipped.
   return Object.keys(IMPL)
+    .filter((p) => TOPIC_FILE.test(p))
     .sort()
     .map((srcPath) => {
-      const id = idOf(srcPath);
-      const [group, name] = id.includes('/') ? id.split('/') : ['root', id];
+      const [, group, name] = srcPath.match(TOPIC_FILE)!;
+      const id = `${group}/${name}`;
 
       const demoPath = srcPath.replace(/\.ts$/, '.demo.ts');
 
-      // Prefer a colocated test, fall back to the repo's src/__tests__/<name>.test.ts convention.
+      // The test sits beside the implementation: <topic>/<name>.test.ts.
       const colocated = srcPath.replace(/\.ts$/, '.test.ts');
-      const conventional = `/src/__tests__/${name}.test.ts`;
-      const testPath = TEST_RAW[colocated]
-        ? colocated
-        : TEST_RAW[conventional]
-          ? conventional
-          : undefined;
+      const testPath = TEST_RAW[colocated] ? colocated : undefined;
+
+      const dir = srcPath.replace(/[^/]+$/, '');
+      const approachPath = `${dir}approach.md`;
+      const visualizerPath = `${dir}visualizer.html`;
 
       return {
         id,
@@ -78,6 +96,12 @@ function build(): Topic[] {
         loadDemo: DEMOS[demoPath],
         testPath,
         loadTestSource: testPath ? TEST_RAW[testPath] : undefined,
+        loadApproach: APPROACH_RAW[approachPath],
+        visualizerUrl: VISUALIZERS[visualizerPath]
+          ? import.meta.env.DEV
+            ? visualizerPath
+            : `${import.meta.env.BASE_URL}${group}/${name}/visualizer.html`
+          : undefined,
       };
     });
 }

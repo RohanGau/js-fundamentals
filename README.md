@@ -43,12 +43,12 @@ the page re-runs the demo. `pnpm serve` starts the app alone, without the test r
 
 ```bash
 pnpm typecheck     # type-check both projects (library + playground/demos/tests)
-pnpm verify        # check + typecheck + test + build + build:site
-pnpm build:site    # static playground into dist-site/ (base /js/)
-pnpm preview       # build:site, then serve http://localhost:8789/js/
-pnpm vitals        # after build:site: Lighthouse Core Web Vitals budgets
-pnpm build         # compile src/ to dist/ (library build; the playground never needs it)
-pnpm clean         # remove dist/
+pnpm verify        # check + typecheck + test + build
+pnpm build         # static playground into dist-site/ (base /js/)
+pnpm build:lib     # compile src/ to dist/ (library build; not in verify, nothing consumes it)
+pnpm preview       # build, then serve http://localhost:8789/js/
+pnpm vitals        # after build: Lighthouse Core Web Vitals budgets
+pnpm clean         # remove dist/ and dist-site/
 pnpm test:ui       # Vitest UI alone, without the playground
 pnpm dev:app       # playground alone, without the test runner
 ```
@@ -56,15 +56,17 @@ pnpm dev:app       # playground alone, without the test runner
 ## Project Structure
 
 ```
-src/                       # the library -- this is what builds to dist/
+src/                       # the library -- `pnpm build:lib` compiles it to dist/
 ├── polyfills/             # arrayMap, arrayFilter, arrayReduce, classNames,
-│   │                      #   flatten, promiseAll, promiseAny
-│   ├── flatten.ts         #   implementation
-│   └── flatten.demo.ts    #   runnable examples for the Output tab (optional)
-├── core/                  # debounce, throttle, curry, deepClone, deepEqual,
-│                          #   dataMerge, generatorExamples
-├── __tests__/             # <topic>.test.ts -- one file per topic
+│   └── flatten/           #   flatten, promiseAll, promiseAny: one folder per topic
+│       ├── flatten.ts         #   implementation
+│       ├── flatten.test.ts    #   tests
+│       └── flatten.demo.ts    #   runnable examples for the Output tab (optional)
+├── core/                  # debounce, throttle, curry, deepClone, deepEqual, ...
+├── patterns/              # EventEmitter, lru, singleton, ...
 └── index.ts               # barrel export
+
+docs/TRACKER.md            # one row per topic folder: done or wip
 
 playground/                # dev-only React app; never built or deployed
 ├── registry.ts            # import.meta.glob auto-discovery -- the core of it
@@ -83,7 +85,7 @@ Only step 1 is required. The page updates live after each step -- no restart.
 **1. The implementation** -- this alone makes the topic appear in the sidebar.
 
 ```bash
-touch src/core/myTopic.ts        # or src/polyfills/myTopic.ts
+mkdir src/core/myTopic && touch src/core/myTopic/myTopic.ts   # or src/polyfills/, src/patterns/
 ```
 
 With no demo yet, the Output tab introspects your exports and gives you a form plus a
@@ -96,7 +98,7 @@ and fenced code work.
 **3. Curated examples** (optional):
 
 ```bash
-touch src/core/myTopic.demo.ts
+touch src/core/myTopic/myTopic.demo.ts
 ```
 
 ```ts
@@ -126,11 +128,11 @@ export default defineDemo({
 **4. Tests:**
 
 ```bash
-touch src/__tests__/myTopic.test.ts
+touch src/core/myTopic/myTopic.test.ts
 ```
 
-Named `<topic>.test.ts`, they bind to the topic automatically and drive its sidebar badge.
-Differently-named files are still matched by scanning their imports.
+Named `<topic>.test.ts` beside the topic, it binds automatically and drives its sidebar badge.
+Then add a row to `docs/TRACKER.md` (`wip` until the tests pass, then `done`).
 
 ## What's Covered
 

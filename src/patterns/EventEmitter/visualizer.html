@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EventEmitter visualizer</title>
+    <style>
+      :root { color-scheme: light dark; --b: #8884; --acc: #2563eb; }
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 1rem auto; padding: 0 1rem; }
+      form, .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin-bottom: 0.75rem; }
+      label { display: grid; font-size: 0.85rem; }
+      input, button, select { font: inherit; padding: 0.35rem 0.6rem; }
+      ul { list-style: none; padding: 0; }
+      li.sub { display: flex; gap: 0.5rem; align-items: center; border: 1px solid var(--b); border-radius: 6px; padding: 0.3rem 0.6rem; margin: 0.3rem 0; }
+      li.sub span { flex: 1; }
+      li.fired { border-color: var(--acc); border-width: 2px; }
+      :focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+    <h1>EventEmitter: Map&lt;event, Set&lt;listener&gt;&gt;</h1>
+    <form id="f">
+      <label>Event <input id="ev" value="save" size="8" required /></label>
+      <label>Listener name <input id="nm" value="A" size="6" required /></label>
+      <button type="submit">subscribe</button>
+      <button type="button" id="once">once</button>
+    </form>
+    <div class="bar">
+      <label>Emit event <input id="em" value="save" size="8" /></label>
+      <button type="button" id="emit">emit</button>
+    </div>
+    <h2>Buckets</h2>
+    <div id="buckets" role="group" aria-label="Subscriptions by event"></div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <h2>Log</h2>
+    <ol id="log"></ol>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const map = new Map(); // event -> Set<entry>
+      let seq = 0;
+      const say = (t) => {
+        $('status').textContent = t;
+        const li = document.createElement('li');
+        li.textContent = t;
+        $('log').prepend(li);
+      };
+      function release(ev, entry) {
+        const b = map.get(ev);
+        if (!b) return;
+        b.delete(entry);
+        if (b.size === 0) { map.delete(ev); say(`bucket "${ev}" empty, deleted from Map`); }
+      }
+      function add(once) {
+        const ev = $('ev').value, name = $('nm').value;
+        let b = map.get(ev);
+        if (!b) map.set(ev, (b = new Set()));
+        b.add({ id: ++seq, name, once, fired: false });
+        say(`subscribe(${ev}) ${name}${once ? ' (once)' : ''}`);
+        render();
+      }
+      function render(firedIds = []) {
+        const root = $('buckets');
+        root.replaceChildren();
+        if (!map.size) { root.textContent = 'No subscriptions.'; return; }
+        for (const [ev, set] of map) {
+          const h = document.createElement('h3'); h.textContent = `"${ev}" (${set.size})`;
+          const ul = document.createElement('ul');
+          for (const entry of set) {
+            const li = document.createElement('li');
+            li.className = 'sub' + (firedIds.includes(entry.id) ? ' fired' : '');
+            const s = document.createElement('span');
+            s.textContent = `${entry.name}${entry.once ? ' (once)' : ''}${firedIds.includes(entry.id) ? ' fired' : ''}`;
+            const btn = document.createElement('button');
+            btn.textContent = 'release';
+            btn.setAttribute('aria-label', `release ${entry.name} on ${ev}`);
+            btn.onclick = () => { release(ev, entry); say(`release() ${entry.name}`); render(); };
+            li.append(s, btn);
+            ul.append(li);
+          }
+          root.append(h, ul);
+        }
+      }
+      $('f').addEventListener('submit', (e) => { e.preventDefault(); add(false); });
+      $('once').addEventListener('click', () => add(true));
+      $('emit').addEventListener('click', () => {
+        const ev = $('em').value;
+        const b = map.get(ev);
+        if (!b) { say(`emit(${ev}) returned false: no listeners`); return; }
+        const snapshot = [...b]; // iterate a copy so release() inside is safe
+        const order = [];
+        for (const entry of snapshot) {
+          order.push(entry.name);
+          if (entry.once) release(ev, entry);
+        }
+        say(`emit(${ev}) ran in order: ${order.join(', ')}`);
+        render(snapshot.map((e) => e.id));
+      });
+      render();
+    </script>
+  </main>
+  </body>
+</html>

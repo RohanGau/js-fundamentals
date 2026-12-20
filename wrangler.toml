@@ -1,5 +1,5 @@
 # Static-assets Worker for the playground at rohangautam.dev/js/ (docs/adr/0002).
-# `pnpm build:site` writes dist-site/ (the tsc library build stays in dist/).
+# `pnpm build` writes dist-site/ (the tsc library build is `pnpm build:lib` into dist/, not deployed).
 # base_path must match `base` in vite.config.ts. Deploys run from CI only (develop: stage, main: prod).
 name = "js"
 compatibility_date = "2026-02-07"

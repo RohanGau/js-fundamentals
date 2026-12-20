@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Step through microtasks and timers to see why promises run before setTimeout.">
+<title>Event loop order - Visualizer</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0c10;--card:#12141a;--stage:#0d0f13;--pill:#181b22;--line:#343a4d;--text:#eef1f6;--sub:#c5cbd6;--muted:#a3abbd;--blue:#60a5fa;--blue-bg:#16284c;--btn:#26438e;--green:#86efac;--green-bg:#0f291a;--rose:#fecdd3;--rose-bg:#31121d;--amber:#fde68a;--amber-bg:#2e2410;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--tap:36px}
+@media (pointer:coarse){:root{--tap:44px}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+main{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 8px}
+p{margin:0 0 12px;color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+button,select,input{font:inherit;color:var(--text)}
+button{min-block-size:var(--tap);min-inline-size:var(--tap);padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:var(--pill);cursor:pointer}
+button.primary{background:var(--btn);border-color:var(--blue)}
+button:hover{border-color:var(--blue)}
+button[aria-pressed="true"]{background:var(--blue-bg);border-color:var(--blue);color:#cfe3ff}
+button:disabled{opacity:.5;cursor:not-allowed}
+select,input[type=number]{min-block-size:var(--tap);background:var(--pill);border:1px solid var(--line);border-radius:10px;padding:2px 8px}
+input[type=range]{inline-size:min(260px,100%);accent-color:var(--blue)}
+label{color:var(--sub)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+pre,code{font-family:var(--mono);font-size:.9rem}
+pre{margin:0;background:var(--stage);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;white-space:pre-wrap}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.box{background:var(--stage);border:1px solid var(--line);border-radius:10px;padding:10px;min-block-size:96px}
+.box h3{margin:0 0 6px;font-size:.85rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.box ol,.box ul{margin:0;padding-inline-start:20px}
+.box li{font-family:var(--mono);font-size:.9rem}
+.empty{color:var(--muted);font-style:italic}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.85rem;border:1px solid var(--line);background:var(--pill)}
+.ok{background:var(--green-bg);color:var(--green);border-color:var(--green)}
+.bad{background:var(--rose-bg);color:var(--rose);border-color:#fb7185}
+.warn{background:var(--amber-bg);color:var(--amber);border-color:#fbbf24}
+.status{min-block-size:3em;padding:10px 12px;border-radius:10px;background:var(--blue-bg);color:#dbeafe;border:1px solid var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px}
+.grid>*{min-inline-size:0;padding:0;border-radius:8px;text-align:center;font-family:var(--mono);font-size:.8rem}
+.cell{min-block-size:var(--tap);border:1px solid var(--line);background:var(--stage);color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:8px}
+.cell.on{background:var(--green-bg);color:var(--green);border-color:var(--green);font-weight:700}
+table{border-collapse:collapse;inline-size:100%}
+th,td{text-align:start;padding:6px 8px;border-bottom:1px solid var(--line);font-size:.92rem}
+th{color:var(--muted);font-weight:600}
+.bar{block-size:14px;border-radius:7px;background:var(--blue);min-inline-size:4px}
+.bar.rej{background:#fb7185}
+@media (prefers-reduced-motion:no-preference){.bar{transition:inline-size .2s}}
+.sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main>
+<h1>Event loop order</h1>
+<p>Pick a scenario and press Step. Watch which queue each callback goes to and which one the event loop serves first.</p>
+<div class="card">
+<div class="row"><label for="sc">Scenario</label><select id="sc"></select></div>
+<h2>Code (as a program)</h2>
+<pre id="code" aria-label="Scenario code"></pre>
+</div>
+<div class="card">
+<div class="row">
+<button id="step" class="primary">Step</button>
+<button id="run">Run to end</button>
+<button id="reset">Reset</button>
+</div>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<div class="cols" style="margin-top:12px">
+<div class="box"><h3>Running now</h3><div id="cur"></div></div>
+<div class="box"><h3>Microtask queue</h3><ol id="micro"></ol></div>
+<div class="box"><h3>Timer (macrotask) queue</h3><ol id="timers"></ol></div>
+<div class="box"><h3>Log (output order)</h3><ol id="log"></ol></div>
+</div>
+</div>
+<div class="card"><h2>Rules</h2>
+<ol><li>Run the current synchronous script to the end.</li><li>Drain the whole microtask queue, including microtasks queued while draining.</li><li>Run one timer callback, then go back to step 2.</li></ol></div>
+</main>
+<script>
+const $=(id)=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+
+// op: {t:'log',v} | {t:'timer',ops} | {t:'micro',ops} | {t:'then',p,ops} | {t:'resolve',p}
+const L=(v)=>({t:'log',v}), T=(ops)=>({t:'timer',ops}), M=(ops)=>({t:'micro',ops});
+const SC={
+ promiseBeatsTimeout:{code:`log('start')\nsetTimeout(() => log('setTimeout'))\nPromise.resolve().then(() => log('resolve'))\nlog('end')`,
+  main:[L('start'),T([L('setTimeout')]),M([L('resolve')]),L('end')]},
+ executorIsSync:{code:`const p = new Promise(res => { log('1'); res('success') })\np.then(v => log(v))\nlog('2')`,
+  main:[L('1'),{t:'resolve',p:'p'},{t:'then',p:'p',ops:[L('success')]},L('2')]},
+ resolveInsideTimer:{code:`const p = new Promise(res => {\n  log('1')\n  setTimeout(() => { log('time start'); res('success'); log('time end') }, 0)\n  log('2')\n})\np.then(v => log(v))\nlog('4')`,
+  main:[L('1'),T([L('time start'),{t:'resolve',p:'p'},L('time end')]),L('2'),{t:'then',p:'p',ops:[L('success')]},L('4')]},
+ nestedTimers:{code:`setTimeout(() => { log('timer 1'); setTimeout(() => log('timer 3'), 0) }, 0)\nsetTimeout(() => log('timer 2'), 0)\nlog('start')`,
+  main:[T([L('timer 1'),T([L('timer 3')])]),T([L('timer 2')]),L('start')]},
+ microtaskInsideTimer:{code:`setTimeout(() => { log('timer 1'); Promise.resolve().then(() => log('promise 1')) }, 0)\nsetTimeout(() => log('timer 2'), 0)\nlog('start')`,
+  main:[T([L('timer 1'),M([L('promise 1')])]),T([L('timer 2')]),L('start')]},
+ timerInsideMicrotask:{code:`Promise.resolve().then(() => { log('promise 1'); setTimeout(() => log('timer 2'), 0) })\nsetTimeout(() => { log('timer 1'); Promise.resolve().then(() => log('promise 2')) }, 0)\nlog('start')`,
+  main:[M([L('promise 1'),T([L('timer 2')])]),T([L('timer 1'),M([L('promise 2')])]),L('start')]},
+};
+const sel=$('sc');
+for(const k of Object.keys(SC)){const o=el('option',null,k);o.value=k;sel.append(o)}
+let S;
+function label(op){
+ if(op.t==='log')return "log('"+op.v+"')";
+ if(op.t==='timer')return 'setTimeout(...)';
+ if(op.t==='micro')return 'microtask: '+firstLog(op.ops);
+ if(op.t==='then')return 'then callback: '+firstLog(op.ops);
+ return 'resolve('+op.p+')';
+}
+function firstLog(ops){const l=ops.find(o=>o.t==='log');return l?"log('"+l.v+"')...":'...'}
+function reset(){
+ const sc=SC[sel.value];
+ S={ops:sc.main.slice(),name:'main script',micro:[],timers:[],log:[],pending:{},done:{},title:'Main script'};
+ $('code').textContent=sc.code;
+ say('Press Step. The main script runs first.');render();
+}
+function say(m){$('status').textContent=m}
+function render(){
+ const list=(id,items,fmt)=>{const ol=$(id);ol.replaceChildren();if(!items.length){const li=el('li','empty','empty');li.style.listStyle='none';ol.append(li)}items.forEach(i=>ol.append(el('li',null,fmt(i))))};
+ list('micro',S.micro,t=>t.name);list('timers',S.timers,t=>t.name);list('log',S.log,x=>x);
+ const c=$('cur');c.replaceChildren();
+ if(S.ops.length||S.active){c.append(el('span','pill warn',S.name));}else c.append(el('span','empty','idle'));
+ if(S.ops.length){const n=el('div',null,'next: '+label(S.ops[0]));n.style.marginTop='6px';c.append(n)}
+}
+function finished(){return !S.ops.length&&!S.micro.length&&!S.timers.length&&!S.active}
+function step(){
+ if(finished()){say('Done. Output: '+S.log.join(', '));return false}
+ if(S.ops.length){
+  const op=S.ops.shift();S.active=true;
+  if(op.t==='log'){S.log.push(op.v);say("Synchronous: log('"+op.v+"') prints right away.")}
+  else if(op.t==='timer'){S.timers.push({name:'timer: '+firstLog(op.ops),ops:op.ops});say('setTimeout registers a macrotask. It does not run now.')}
+  else if(op.t==='micro'){S.micro.push({name:'microtask: '+firstLog(op.ops),ops:op.ops});say('A promise reaction goes to the microtask queue.')}
+  else if(op.t==='then'){
+   if(S.done[op.p]){S.micro.push({name:'then: '+firstLog(op.ops),ops:op.ops});say('The promise is already settled, so then() queues its callback as a microtask.')}
+   else{(S.pending[op.p]=S.pending[op.p]||[]).push(op);say('The promise is still pending. The callback waits for resolve().')}
+  }else if(op.t==='resolve'){
+   S.done[op.p]=true;const w=S.pending[op.p]||[];S.pending[op.p]=[];
+   w.forEach(x=>S.micro.push({name:'then: '+firstLog(x.ops),ops:x.ops}));
+   say(w.length?'resolve() queues the waiting then callback as a microtask.':'resolve() settles the promise. No callback is waiting yet.');
+  }
+  if(!S.ops.length)S.active=false;
+ }else if(S.micro.length){
+  const m=S.micro.shift();S.ops=m.ops.slice();S.name=m.name;S.active=true;say('Microtask queue is drained before any timer: '+m.name+' starts.');
+ }else{
+  const t=S.timers.shift();S.ops=t.ops.slice();S.name=t.name;S.active=true;say('Microtasks are empty, so one timer callback runs: '+t.name+'.');
+ }
+ render();return true;
+}
+$('step').onclick=step;
+$('run').onclick=()=>{while(step());};
+$('reset').onclick=reset;
+sel.onchange=reset;
+reset();
+
+</script>
+</body>
+</html>

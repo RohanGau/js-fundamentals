@@ -1,6 +1,12 @@
-dist
-dist-site
-node_modules
-playground/.vitest-report.json
+# --- shared base (docs/CONVENTIONS.md) ---
 pnpm-lock.yaml
+node_modules
+dist
+coverage
+reports
+.lighthouseci
+.wrangler
+# --- repo specific ---
+dist-site
+playground/.vitest-report.json
 *.html

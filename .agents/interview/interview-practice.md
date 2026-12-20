@@ -9,6 +9,10 @@ Every implementation file under `src/<group>/<name>.ts` serves two purposes:
 
 ---
 
+The long-form explanation of each topic (what it is, interview pitch, runtime mechanics, TS choices, complexity, pitfalls, follow-ups) lives beside the code in `src/<group>/<name>/approach.md` and shows in the playground **Approach** tab. Time or ordering topics may also ship a dependency-free `visualizer.html`, copied to `dist-site/<group>/<name>/` by `vite build` and audited by `pnpm vitals`. Keep this guide as the agent-side checklist and put topic text in `approach.md`.
+
+---
+
 ## Documentation Format (Playground-Compatible)
 
 `playground/doc.ts` parses comments directly from each implementation file for the **Problem** tab, and the **Code** tab shows inline comments alongside the code:
@@ -19,7 +23,7 @@ Every implementation file under `src/<group>/<name>.ts` serves two purposes:
    - Attach right next to non-trivial JS/TS constructs (see [src/core/debounce/debounce.ts](../../src/core/debounce/debounce.ts) as the reference style).
    - Explain _why_ this construct was chosen over weaker alternatives (`unknown` vs `any`, `TArgs extends unknown[]` vs `any[]`, `WeakMap` vs `Map`, `() => Promise<T>` thunk vs eager `Promise<T>`, `finally` slot release, `Object.is` vs `===`, etc.).
 3. **Trailing `//` Markdown sections (optional for deep topics):**
-   - Rendered as rich Markdown in the Playground **Problem** tab (see [src/core/deepEqual.ts](../../src/core/deepEqual.ts) and [src/core/deepClone.ts](../../src/core/deepClone.ts)).
+   - Rendered as rich Markdown in the Playground **Problem** tab (see [src/core/deepEqual/deepEqual.ts](../../src/core/deepEqual/deepEqual.ts) and [src/core/deepClone/deepClone.ts](../../src/core/deepClone/deepClone.ts)).
    - Ideal for: edge cases, time/space complexity, memory model, and a 3-bullet interview recall cheat sheet.
 
 ---

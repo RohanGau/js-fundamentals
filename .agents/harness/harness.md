@@ -28,9 +28,8 @@ URL hash routing follows `#/<group>/<name>/<tab>` (e.g. `#/core/throttle/output`
    - **If no `.demo.ts` exists:** Falls back to `introspect(mod)` — inspects exported functions/async functions/generators/iterables/classes, detects `Array.prototype.<name>` installs, and provides an interactive JS expression evaluator using `inspect()` (which formats cycles, `Map`, `Set`, and `Symbol` safely).
 4. **Tests Tab (`playground/testReport.ts`, `playground/App.tsx`)**
    - Resolves tests in priority order:
-     1. Colocated: `src/<group>/<name>.test.ts`
-     2. Conventional: `src/__tests__/<name>.test.ts`
-     3. Fuzzy fallback: `resolveFuzzyTests()` scans test source text for imports matching `/<name>(.[jt]s)?`.
+     1. Colocated: `src/<group>/<name>/<name>.test.ts` (topic = folder `src/<group>/<name>/` holding `<name>.ts`)
+     2. Fuzzy fallback: `resolveFuzzyTests()` scans test source text for imports matching `/<name>(.[jt]s)?`.
    - Polls `playground/.vitest-report.json` every 2 seconds to update sidebar pass/fail badges and assertion lists.
    - Embeds the live Vitest UI (`/__vitest__/`) via Vite's proxy.
 

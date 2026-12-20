@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Async task queue visualizer</title>
+    <style>
+      :root { color-scheme: light dark; --b: #8884; --acc: #2563eb; }
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 1rem auto; padding: 0 1rem; }
+      form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
+      label { display: grid; font-size: 0.85rem; }
+      input, button { font: inherit; padding: 0.35rem 0.6rem; }
+      .lane { display: flex; flex-wrap: wrap; gap: 0.5rem; min-height: 3rem; border: 1px dashed var(--b); border-radius: 6px; padding: 0.4rem; }
+      .t { border: 2px solid var(--b); border-radius: 6px; padding: 0.2rem 0.7rem; min-width: 8rem; }
+      .run { border-color: var(--acc); }
+      .bar { height: 4px; background: var(--acc); margin-top: 0.2rem; transform-origin: left; }
+      :focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+    <h1>Async task queue</h1>
+    <p>Slots refill the moment one task finishes, not after a whole batch.</p>
+    <form id="f">
+      <label>Concurrency <input id="c" type="number" min="1" max="6" value="2" /></label>
+      <label>Duration (ms) <input id="d" type="number" min="200" max="5000" value="1500" step="100" /></label>
+      <button type="submit">queueTask()</button>
+    </form>
+    <h2>Pending (FIFO)</h2>
+    <div id="pending" class="lane" role="group" aria-label="Pending tasks"></div>
+    <h2>Running <span id="count"></span></h2>
+    <div id="running" class="lane" role="group" aria-label="Running tasks"></div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const queue = []; const running = new Set(); let n = 0;
+      const say = (t) => ($('status').textContent = t);
+      function render() {
+        $('pending').replaceChildren(...queue.map((t) => box(`T${t.id}`, 'waiting')));
+        $('running').replaceChildren(...[...running].map((t) => box(`T${t.id}`, `${t.ms} ms`, true)));
+        $('count').textContent = `(${running.size}/${$('c').value})`;
+      }
+      function box(a, b, run) {
+        const d = document.createElement('div');
+        d.className = 't' + (run ? ' run' : '');
+        d.textContent = `${a} ${b}`;
+        if (run) {
+          const bar = document.createElement('div');
+          bar.className = 'bar';
+          bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: +b.split(' ')[0] });
+          d.append(bar);
+        }
+        return d;
+      }
+      function pump() {
+        const limit = Math.max(1, +$('c').value || 1);
+        while (queue.length && running.size < limit) {
+          const t = queue.shift();
+          running.add(t);
+          say(`T${t.id} started`);
+          setTimeout(() => { running.delete(t); say(`T${t.id} finished, slot freed`); pump(); render(); }, t.ms);
+        }
+        render();
+      }
+      $('f').addEventListener('submit', (e) => {
+        e.preventDefault();
+        queue.push({ id: ++n, ms: +$('d').value });
+        pump();
+      });
+      render();
+    </script>
+  </main>
+  </body>
+</html>

@@ -4,7 +4,7 @@
  * Deliberately tiny — four fields and one helper. The *runner* carries the complexity
  * (timing, console capture, error handling), so that writing a demo stays a 10-second job.
  *
- * Usage, in src/core/throttle.demo.ts:
+ * Usage, in src/core/throttle/throttle.demo.ts:
  *
  *   import { defineDemo } from "@pg/demo";
  *   import { throttle } from "./throttle.js";
@@ -74,7 +74,7 @@ export async function runCase(c: DemoCase): Promise<CaseResult> {
     });
   };
 
-  // Capture console output for the duration of the case. src/core/deepEqual.ts logs on every
+  // Capture console output for the duration of the case. src/core/deepEqual/deepEqual.ts logs on every
   // recursion; today that output only reaches devtools, which makes it invisible on the page.
   const native = { log: console.log, warn: console.warn, error: console.error };
   console.log = (...a: unknown[]) => push('console', a);

@@ -4,11 +4,10 @@
 
 ```text
 js-fundamentals/
-├── src/                         # Shippable library (compiled to dist/)
-│   ├── core/                    # Core JS mechanics & patterns
-│   ├── polyfills/               # Spec-aligned polyfills & utilities
-│   ├── patterns/                # Concurrency & architectural patterns (e.g., AsynTaskQueue)
-│   ├── __tests__/               # Vitest test suites (<Topic>.test.ts)
+├── src/                         # Library (`pnpm build:lib` compiles it to dist/)
+│   ├── core/<topic>/            # Core JS mechanics & patterns (<topic>.ts, .test.ts, .demo.ts)
+│   ├── polyfills/<topic>/       # Spec-aligned polyfills & utilities
+│   ├── patterns/<topic>/        # Concurrency & architectural patterns (e.g., AsynTaskQueue)
 │   └── index.ts                 # Public library barrel export
 ├── playground/                  # Dev-only Vite + React 19 workbench (never built or deployed)
 ├── skills.md                    # Central skills & onboarding hub
@@ -28,8 +27,8 @@ This repo intentionally maintains **two separate `tsconfig.json` files**:
 
 - **Target & Module:** `ES2022`, `module: "NodeNext"`, `moduleResolution: "NodeNext"`, `strict: true`.
 - **Output:** Emits JS, `.d.ts`, and `.js.map` to `dist/` (`rootDir: "src"`).
-- **Excludes:** `dist`, `node_modules`, `src/**/*.test.ts`, `src/**/*.demo.ts`, `src/__tests__`.
-- **Critical rule:** Because `NodeNext` enforces ESM resolution rules, **all relative imports in `src/` must include `.js`** (e.g. `import { promiseAll } from "../polyfills/promiseAll.js"`), even though the source file on disk is `.ts`.
+- **Excludes:** `dist`, `node_modules`, `src/**/*.test.ts`, `src/**/*.demo.ts`.
+- **Critical rule:** Because `NodeNext` enforces ESM resolution rules, **all relative imports in `src/` must include `.js`** (e.g. `import { promiseAll } from "./promiseAll.js"`), even though the source file on disk is `.ts`.
 
 ### 2. Playground & Test Program (`playground/tsconfig.json`)
 

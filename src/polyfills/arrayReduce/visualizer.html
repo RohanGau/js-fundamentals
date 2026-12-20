@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Array reduce polyfill Visualizer</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0c10;--card:#12141a;--stage:#0d0f13;--bd:#232734;--t1:#eef1f6;--t3:#8b93a5;--blue:#60a5fa;--green:#4ade80;--red:#f87171;--amber:#fbbf24;--mono:ui-monospace,Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t1);font-family:var(--sans);padding:24px;line-height:1.5}
+main{max-width:860px;margin:0 auto}h1{font-size:1.4rem;margin:0 0 4px}p.sub{color:var(--t3);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--bd);background:#181b22;color:var(--t1);cursor:pointer;font:inherit;margin:0 6px 6px 0}
+button:hover{border-color:var(--blue)}button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}button.on{border-color:var(--blue);background:#16284c}
+#cells{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.cell{width:64px;height:56px;border:1px solid var(--bd);border-radius:8px;background:var(--stage);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono)}
+.cell small{color:var(--t3)}.cell.hole{border-style:dashed;color:var(--t3)}.cell.cur{border-color:var(--blue)}.cell.seed{border-color:var(--amber)}.cell.done{border-color:var(--green)}
+.mono{font-family:var(--mono);background:var(--stage);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin:6px 0}
+#log{min-height:3.2em}.err{color:var(--red)}
+</style>
+</head>
+<body>
+<main>
+<h1>Array reduce polyfill</h1>
+<p class="sub">Seed rules and hole skipping. Code: <code>arrayReduce.ts</code>. Callback is <code>(acc, x) =&gt; acc + x</code>.</p>
+<div class="card" id="presets" role="group" aria-label="Scenarios"></div>
+<div class="card">
+<div id="cells"></div>
+<div class="mono" id="acc"></div>
+<div id="log" aria-live="polite"></div>
+<button id="step">Step</button><button id="reset">Reset</button>
+</div>
+</main>
+<script>
+const H=undefined;
+const SC={
+ 'With seed 10, [1,2,3]':{arr:[1,2,3],seed:true,init:10},
+ 'No seed, [1,2,3]':{arr:[1,2,3],seed:false},
+ 'No seed, hole first [ ,2,3]':{arr:[H,2,3],hole:[0],seed:false},
+ 'Hole in middle [1, ,3] seed 0':{arr:[1,H,3],hole:[1],seed:true,init:0},
+ 'Empty, no seed':{arr:[],seed:false},
+ 'Empty, seed 5':{arr:[],seed:true,init:5}
+};
+const $=id=>document.getElementById(id);
+let s,k,acc,phase,err,name=Object.keys(SC)[0],cur=-1;
+function reset(){s=SC[name];k=0;acc=undefined;phase=s.seed?'loop':'seed';err=false;cur=-1;
+ if(s.seed)acc=s.init;
+ document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on',b.textContent===name));
+ draw(s.seed?`Seed provided (arguments.length >= 3): accumulator = ${acc}, start at index 0.`:'No seed: scan for the first present element.');}
+const isHole=i=>(s.hole||[]).includes(i);
+function draw(msg){
+ $('cells').innerHTML=s.arr.map((v,i)=>`<div class="cell ${isHole(i)?'hole':''} ${i===cur?(phase==='seed'||msg.startsWith('First')?'seed':'cur'):''} ${i<k&&!isHole(i)&&i!==cur?'done':''}"><span>${isHole(i)?'hole':v}</span><small>i=${i}</small></div>`).join('')||'<span>(empty array)</span>';
+ $('acc').textContent='accumulator = '+(acc===undefined?'<unset>':acc)+'    next index k = '+k;
+ $('log').innerHTML=err?`<span class="err">${msg}</span>`:msg;
+ $('step').disabled=err||(phase==='loop'&&k>=s.arr.length&&msg.startsWith('Done'));
+}
+function step(){
+ if(err)return;
+ if(phase==='seed'){
+  while(k<s.arr.length&&isHole(k))k++;
+  if(k>=s.arr.length){err=true;return draw('TypeError: Reduce of empty array with no initial value.');}
+  acc=s.arr[k];cur=k;k++;phase='loop';
+  return draw(`First present element at index ${cur} becomes the accumulator (${acc}). Holes before it are skipped. Loop starts at k=${k}.`);
+ }
+ while(k<s.arr.length&&isHole(k)){cur=-1;k++;}
+ if(k>=s.arr.length)return draw('Done. Return the accumulator: '+acc+'.');
+ const before=acc;acc=acc+s.arr[k];cur=k;k++;
+ draw(`k in O is true: acc = ${before} + ${s.arr[cur]} = ${acc}.`+(k>=s.arr.length?' End of array; press Step to finish.':''));
+}
+Object.keys(SC).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{name=n;reset()};$('presets').appendChild(b)});
+$('step').onclick=step;$('reset').onclick=reset;reset();
+</script>
+</body>
+</html>

@@ -1,6 +1,8 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 
 const VITEST_UI_PORT = 51204;
 
@@ -29,12 +31,12 @@ export default defineConfig(({ command }) => ({
   test: {
     include: ['src/**/*.test.ts'],
   },
-  // `vite build` makes the static playground (ADR-0002). dist/ stays the tsc library output.
+  // `vite build` (pnpm build) makes the static playground (ADR-0002). dist/ is the tsc output of `pnpm build:lib`.
   // The root stays the repo root: registry.ts globs `/src/**`, which resolves against the root.
   ...(command === 'build' && {
     base: '/js/',
     publicDir: new URL('./playground/public', import.meta.url).pathname,
-    plugins: [react(), flattenPlaygroundHtml()],
+    plugins: [react(), flattenPlaygroundHtml(), copyVisualizers()],
     build: {
       outDir: new URL('./dist-site', import.meta.url).pathname,
       emptyOutDir: true,
@@ -43,21 +45,46 @@ export default defineConfig(({ command }) => ({
   }),
 }));
 
-/** Emits playground/index.html as index.html so the Worker serves it at /js/. */
+/**
+ * Moves playground/index.html to index.html after the bundle is written so the Worker serves it
+ * at /js/. Done on disk because Rolldown (Vite 8) ignores bundle-key reassignment in generateBundle.
+ */
 function flattenPlaygroundHtml(): Plugin {
   return {
     name: 'flatten-playground-html',
-    enforce: 'post',
-    generateBundle: {
-      order: 'post',
-      handler(_options, bundle) {
-        const page = bundle['playground/index.html'];
-        if (page) {
-          delete bundle['playground/index.html'];
-          page.fileName = 'index.html';
-          bundle['index.html'] = page;
+    apply: 'build',
+    writeBundle(options) {
+      const dir = options.dir ?? new URL('./dist-site', import.meta.url).pathname;
+      const from = join(dir, 'playground', 'index.html');
+      if (!existsSync(from)) throw new Error(`flatten-playground-html: ${from} not found`);
+      renameSync(from, join(dir, 'index.html'));
+      rmSync(join(dir, 'playground'), { recursive: true, force: true });
+    },
+  };
+}
+
+/**
+ * Copies every src/<group>/<name>/visualizer.html to dist-site/<group>/<name>/visualizer.html
+ * so topics can ship a standalone, dependency-free page (same idea as DSA's visualizers).
+ * lighthouserc.cjs scans dist-site for these pages, so new ones are covered automatically.
+ */
+function copyVisualizers(): Plugin {
+  return {
+    name: 'copy-visualizers',
+    apply: 'build',
+    closeBundle() {
+      const src = new URL('./src', import.meta.url).pathname;
+      const out = new URL('./dist-site', import.meta.url).pathname;
+      for (const group of readdirSync(src, { withFileTypes: true })) {
+        if (!group.isDirectory()) continue;
+        for (const topic of readdirSync(join(src, group.name), { withFileTypes: true })) {
+          const from = join(src, group.name, topic.name, 'visualizer.html');
+          if (!topic.isDirectory() || !existsSync(from)) continue;
+          const to = join(out, group.name, topic.name);
+          mkdirSync(to, { recursive: true });
+          cpSync(from, join(to, 'visualizer.html'));
         }
-      },
+      }
     },
   };
 }
