@@ -1,11 +1,11 @@
-import { defineDemo } from "@pg/demo";
-import { debounceFlush } from "./debounceFlush.js";
+import { defineDemo } from '@pg/demo';
+import { debounceFlush } from './debounceFlush.js';
 
 export default defineDemo({
-  title: "debounceFlush(fn, wait) — trailing debounce with .cancel() and .flush()",
+  title: 'debounceFlush(fn, wait) — trailing debounce with .cancel() and .flush()',
   cases: [
     {
-      label: ".flush() runs the pending call immediately before wait elapses",
+      label: '.flush() runs the pending call immediately before wait elapses',
       async run({ log, wait }) {
         let count = 0;
         const save = debounceFlush((draft: string) => {
@@ -13,10 +13,10 @@ export default defineDemo({
           log(`saved #${count}: "${draft}"`);
         }, 200);
 
-        save("v1");
-        save("v2");
+        save('v1');
+        save('v2');
         await wait(50);
-        log("flushing early");
+        log('flushing early');
         save.flush();
         await wait(200);
 
@@ -24,7 +24,7 @@ export default defineDemo({
       },
     },
     {
-      label: ".cancel() aborts a pending call and .flush() afterward is a no-op",
+      label: '.cancel() aborts a pending call and .flush() afterward is a no-op',
       async run({ log, wait }) {
         const seen: string[] = [];
         const d = debounceFlush((v: string) => {
@@ -32,10 +32,10 @@ export default defineDemo({
           log(`invoked with "${v}"`);
         }, 100);
 
-        d("dropped");
+        d('dropped');
         await wait(40);
         d.cancel();
-        log("cancelled; calling flush() should do nothing");
+        log('cancelled; calling flush() should do nothing');
         d.flush();
         await wait(120);
 

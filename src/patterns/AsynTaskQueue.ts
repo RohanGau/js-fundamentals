@@ -58,7 +58,7 @@ export class AsyncTaskQueue<T = unknown> {
       (!Number.isInteger(concurrency) && concurrency !== Infinity)
     ) {
       throw new RangeError(
-        `concurrency must be a positive integer >= 1 (or Infinity), received ${concurrency}`,
+        `concurrency must be a positive integer >= 1 (or Infinity), received ${concurrency}`
       );
     }
     this.concurrency = concurrency;
@@ -124,9 +124,9 @@ export class AsyncTaskQueue<T = unknown> {
   private async executeTask(task: Task<T>): Promise<void> {
     try {
       const result = await task();
-      console.log("Task completed with result:", result);
+      console.log('Task completed with result:', result);
     } catch (error) {
-      console.log("Error executing task", error);
+      console.log('Error executing task', error);
     } finally {
       this.activeCount--;
       this.processQueue();

@@ -11,18 +11,17 @@ class Flatten<T = unknown> {
     this.array = array;
   }
 
-  flatten(target: NestedArray<T> = this.array):T[] {
+  flatten(target: NestedArray<T> = this.array): T[] {
     return target.reduce<T[]>((acc, curr) => {
-      if(Array.isArray(curr)) {
+      if (Array.isArray(curr)) {
         acc.push(...this.flatten(curr));
       } else {
         acc.push(curr);
       }
       return acc;
-    }, [])
+    }, []);
   }
 }
-
 
 export function flatten<T>(input: any[]): T[] {
   const result: T[] = [];
@@ -42,7 +41,7 @@ export function flatten<T>(input: any[]): T[] {
 
 function flattenV2<T>(array: NestedArray<T>): T[] {
   return array.reduce<T[]>((acc, curr) => {
-    if(Array.isArray(curr)) {
+    if (Array.isArray(curr)) {
       acc.push(...flattenV2(curr));
     } else {
       acc.push(curr);
@@ -51,23 +50,21 @@ function flattenV2<T>(array: NestedArray<T>): T[] {
   }, []);
 }
 
-
 let result;
 result = flatten([1, 2, 3]);
-console.log("result 1 :", result);
+console.log('result 1 :', result);
 
 result = flatten([
   [1, 2],
   [3, 4],
 ]);
-console.log("result 2 :", result);
+console.log('result 2 :', result);
 
 result = flatten([1, [2, [3, [4, [5]]]]]);
-console.log("result 3 :", result);
+console.log('result 3 :', result);
 
 const flatterner = new Flatten<number>([1, [2, [3, 4], 5], 6]);
 result = flatterner.flatten();
-console.log("class result :", result);
-
+console.log('class result :', result);
 
 export default flatten;

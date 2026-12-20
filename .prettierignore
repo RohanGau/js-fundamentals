@@ -1,0 +1,6 @@
+dist
+dist-site
+node_modules
+playground/.vitest-report.json
+pnpm-lock.yaml
+*.html

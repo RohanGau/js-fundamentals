@@ -5,10 +5,10 @@
 export function myFilter<T>(
   array: ArrayLike<T>,
   callbackFn: (value: T, index: number, array: T[]) => boolean,
-  thisArg?: any,
+  thisArg?: any
 ): T[] {
-  if (typeof callbackFn !== "function") {
-    throw new TypeError("callbackFn is not a function");
+  if (typeof callbackFn !== 'function') {
+    throw new TypeError('callbackFn is not a function');
   }
 
   const O = Object(array);
@@ -37,7 +37,7 @@ if (!Array.prototype.myFilter) {
   Array.prototype.myFilter = function myFilterPolyfill<T>(
     this: T[],
     callbackFn: (value: T, index: number, array: T[]) => boolean,
-    thisArg?: any,
+    thisArg?: any
   ): T[] {
     return myFilter(this, callbackFn, thisArg);
   };
