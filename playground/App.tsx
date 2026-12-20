@@ -1,53 +1,52 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { marked } from 'marked';
-import { getTopics, loadTestSourceAt, resolveFuzzyTests, subscribe, type Topic } from './registry';
-import { extractDoc } from './doc';
-import { inspect } from './inspect';
-import { runCase, type CaseResult, type Demo } from './demo';
-import {
-  evaluate,
-  introspect,
-  prototypeInstalls,
-  pull,
-  seedExpression,
-  type ExportEntry,
-} from './introspect';
-import { fetchReport, resultsFor, statusOf, type Report, type TopicStatus } from './testReport';
+// JS adapter for the shared playground shell (docs/adr/0004). Topic files live under src/.
+import { useEffect, useState } from 'react';
+import tracker from 'virtual:tracker';
+import { Button } from '@/components/ui/button';
+import { Playground } from '@/shell/Playground';
+import type { Unit } from '@/shell/unit';
+import { cn } from '@/lib/utils';
+import { source } from './api';
+import demoSource from './demo.ts?raw';
+import inspectSource from './inspect.ts?raw';
+import { fetchReport, resultsFor, statusOf, type Report } from './testReport';
 
-const TABS = ['problem', 'code', 'output', 'tests'] as const;
-type Tab = (typeof TABS)[number];
+const MODULES = { '@pg/demo': demoSource, '@pg/inspect': inspectSource };
 
-/* ── url hash: #/core/throttle/output ───────────────────────────────────────
- * Keeps the selection across the full page reloads that an edit to registry.ts
- * can still trigger (it is not a component, so react-refresh cannot accept it).
- */
-function readHash(): { id?: string; tab: Tab } {
-  const m = /^#\/(.+?)\/(problem|code|output|tests)$/.exec(location.hash);
-  if (m) return { id: m[1], tab: m[2] as Tab };
-  const only = /^#\/(.+)$/.exec(location.hash);
-  return { id: only?.[1], tab: 'problem' };
+/** Runs every case of the unit's `.demo.ts` in the worker and posts one `case` message each. */
+function demoEntry(unit: Unit, file: string) {
+  if (!unit.demoFile || file !== unit.mainFile) return undefined;
+  const demo = unit.demoFile.slice(unit.id.length + 1);
+  return {
+    path: `${unit.id}/__run__.ts`,
+    source: `import demo from './${demo}';
+import { runCase } from '@pg/demo';
+import { inspect } from '@pg/inspect';
+const pg = (globalThis as any).__pg;
+pg.task(async () => {
+  if (demo.title) console.info(demo.title);
+  for (const c of demo.cases) {
+    const r = await runCase(c);
+    pg.post({
+      type: 'case',
+      label: r.label,
+      note: r.note,
+      timeline: r.timeline,
+      value: r.hasValue ? inspect(r.value) : undefined,
+      error: r.error !== undefined ? inspect(r.error) : undefined,
+      expectedThrow: r.expectedThrow,
+      ms: r.durationMs,
+    });
+  }
+});
+`,
+  };
 }
 
-export default function App() {
-  const [topics, setTopics] = useState<Topic[]>(getTopics);
-  const [{ id, tab }, setRoute] = useState(readHash);
-  const [fuzzy, setFuzzy] = useState<Map<string, string[]>>(new Map());
+/** Dev only: the Vitest JSON report written by `pnpm dev`, polled every 2 s. */
+function useReport() {
   const [report, setReport] = useState<Report | null>(null);
-
-  useEffect(() => subscribe(setTopics), []);
   useEffect(() => {
-    const onHash = () => setRoute(readHash());
-    addEventListener('hashchange', onHash);
-    return () => removeEventListener('hashchange', onHash);
-  }, []);
-  useEffect(() => {
-    void resolveFuzzyTests().then(setFuzzy);
-  }, [topics]);
-
-  // Poll the report rather than HMR-ing a JSON file — simpler and it also picks up runs
-  // started before the page was opened.
-  useEffect(() => {
-    if (!import.meta.env.DEV) return; // static site: no live report
+    if (!import.meta.env.DEV) return;
     let alive = true;
     const tick = () => void fetchReport().then((r) => alive && setReport(r));
     tick();
@@ -57,397 +56,37 @@ export default function App() {
       clearInterval(h);
     };
   }, []);
+  return report;
+}
 
-  const current = topics.find((t) => t.id === id) ?? topics[0];
-  const go = (nextId: string, nextTab: Tab) => {
-    location.hash = `#/${nextId}/${nextTab}`;
-  };
+const testPaths = (unit: Unit) => (unit.testFile ? [`/src/${unit.testFile}`] : []);
 
-  const testPathsFor = useCallback(
-    (t: Topic) => (t.testPath ? [t.testPath] : (fuzzy.get(t.id) ?? [])),
-    [fuzzy]
-  );
-
-  const grouped = useMemo(() => {
-    const m = new Map<string, Topic[]>();
-    for (const t of topics) {
-      if (!m.has(t.group)) m.set(t.group, []);
-      m.get(t.group)!.push(t);
-    }
-    return [...m.entries()];
-  }, [topics]);
-
+function TestDot({ unit, report }: { unit: Unit; report: Report | null }) {
+  const status = statusOf(resultsFor(report, testPaths(unit)));
+  if (status === 'none') return null;
   return (
-    <div className="shell">
-      <aside>
-        <h1>
-          JS Fundamentals
-          <span className="count">{topics.length}</span>
-        </h1>
-        {grouped.map(([group, items]) => (
-          <section key={group}>
-            <h2>{group}</h2>
-            <ul>
-              {items.map((t) => {
-                const status = statusOf(resultsFor(report, testPathsFor(t)));
-                return (
-                  <li key={t.id}>
-                    <button
-                      className={t.id === current?.id ? 'active' : ''}
-                      onClick={() => go(t.id, tab)}
-                    >
-                      <span>{t.name}</span>
-                      <Badge status={status} hasDemo={Boolean(t.demoPath)} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-        <p className="hint">
-          Add <code>src/&lt;group&gt;/&lt;name&gt;.ts</code> and it appears here instantly.
-        </p>
-      </aside>
-
-      <main>
-        {!current ? (
-          <p className="empty">No topics found under src/.</p>
-        ) : (
-          <>
-            <header>
-              <div>
-                <h2>{current.id}</h2>
-                <code>{current.srcPath}</code>
-              </div>
-              <nav>
-                {TABS.map((t) => (
-                  <button
-                    key={t}
-                    className={t === tab ? 'active' : ''}
-                    onClick={() => go(current.id, t)}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </nav>
-            </header>
-            <div className="panel">
-              {tab === 'problem' && <ProblemTab topic={current} />}
-              {tab === 'code' && <CodeTab topic={current} />}
-              {tab === 'output' && <OutputTab topic={current} />}
-              {tab === 'tests' && (
-                <TestsTab topic={current} report={report} testPaths={testPathsFor(current)} />
-              )}
-            </div>
-          </>
-        )}
-      </main>
-    </div>
-  );
-}
-
-function Badge({ status, hasDemo }: { status: TopicStatus; hasDemo: boolean }) {
-  return (
-    <span className="badges">
-      {hasDemo && <i className="demo" title="has a .demo.ts sidecar" />}
-      <i className={`dot ${status}`} title={`tests: ${status}`} />
-    </span>
-  );
-}
-
-/* ── tabs ──────────────────────────────────────────────────────────────── */
-
-function useSource(topic: Topic) {
-  const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => {
-    setSrc(null);
-    void topic.loadSource().then(setSrc);
-  }, [topic.srcPath, topic]);
-  return src;
-}
-
-function ProblemTab({ topic }: { topic: Topic }) {
-  const src = useSource(topic);
-  if (src === null) return <p className="empty">Loading…</p>;
-
-  const { problem, notes, problemIsMarkdown, notesIsMarkdown } = extractDoc(src);
-
-  if (!problem && !notes) {
-    return (
-      <div className="empty-state">
-        <p>No problem statement yet.</p>
-        <p>
-          Add a <code>/** … */</code> block at the top of <code>{topic.srcPath}</code> and it will
-          appear here. Long-form markdown notes in trailing <code>//</code> comments are rendered
-          too.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <article className="doc">
-      {problem &&
-        (problemIsMarkdown ? (
-          <div dangerouslySetInnerHTML={{ __html: marked.parse(problem) as string }} />
-        ) : (
-          // deepClone's leading block is ASCII art with indented code samples; a markdown
-          // renderer would reflow it into prose, so it stays preformatted.
-          <pre className="ascii">{problem}</pre>
-        ))}
-      {notes && (
-        <>
-          <hr />
-          {notesIsMarkdown ? (
-            <div dangerouslySetInnerHTML={{ __html: marked.parse(notes) as string }} />
-          ) : (
-            <pre className="ascii">{notes}</pre>
-          )}
-        </>
+    <span
+      title={status === 'passed' ? 'Vitest: passing' : 'Vitest: failing'}
+      className={cn(
+        'size-2 shrink-0 rounded-full',
+        status === 'passed' ? 'bg-success' : 'bg-destructive'
       )}
-    </article>
+    />
   );
 }
 
-function CodeTab({ topic }: { topic: Topic }) {
-  const src = useSource(topic);
-  return src === null ? (
-    <p className="empty">Loading…</p>
-  ) : (
-    <pre className="code">
-      <code>{src}</code>
-    </pre>
-  );
-}
-
-function OutputTab({ topic }: { topic: Topic }) {
-  const [demo, setDemo] = useState<Demo | null>(null);
-  const [mod, setMod] = useState<Record<string, unknown> | null>(null);
-  const [src, setSrc] = useState('');
-  const [results, setResults] = useState<CaseResult[]>([]);
-  const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    const [m, s] = await Promise.all([topic.loadModule(), topic.loadSource()]);
-    setMod(m);
-    setSrc(s);
-    setDemo(topic.loadDemo ? (await topic.loadDemo()).default : null);
-  }, [topic]);
-
-  useEffect(() => {
-    setDemo(null);
-    setMod(null);
-    setResults([]);
-    void load();
-  }, [load]);
-
-  const runAll = useCallback(async () => {
-    if (!demo) return;
-    setBusy(true);
-    const out: CaseResult[] = [];
-    for (const c of demo.cases) {
-      out.push(await runCase(c));
-      setResults([...out]);
-    }
-    setBusy(false);
-  }, [demo]);
-
-  // Re-run automatically when the demo loads, and again after any HMR update — editing
-  // throttle.ts in the editor and alt-tabbing should show the new behaviour already applied.
-  const ran = useRef<Demo | null>(null);
-  useEffect(() => {
-    if (demo && ran.current !== demo) {
-      ran.current = demo;
-      void runAll();
-    }
-  }, [demo, runAll]);
-
-  if (!mod) return <p className="empty">Loading…</p>;
-
-  return (
-    <div className="output">
-      {demo ? (
-        <>
-          <div className="toolbar">
-            {demo.title && <strong>{demo.title}</strong>}
-            <button onClick={runAll} disabled={busy}>
-              {busy ? 'Running…' : 'Re-run'}
-            </button>
-          </div>
-          {results.map((r, i) => (
-            <CaseView key={i} result={r} />
-          ))}
-        </>
-      ) : (
-        <Fallback topic={topic} mod={mod} src={src} />
-      )}
-    </div>
-  );
-}
-
-function CaseView({ result }: { result: CaseResult }) {
-  const failed = result.error !== undefined && !result.expectedThrow;
-  return (
-    <section className={`case ${failed ? 'bad' : 'good'}`}>
-      <h3>
-        {result.label}
-        <em>{result.durationMs}ms</em>
-      </h3>
-      {result.note && <p className="note">{result.note}</p>}
-      {result.timeline.length > 0 && (
-        <pre className="timeline">
-          {result.timeline
-            .map(
-              (l) =>
-                `t=${String(l.at).padStart(4)}ms  ${l.source === 'console' ? '· ' : ''}${l.text}`
-            )
-            .join('\n')}
-        </pre>
-      )}
-      {result.hasValue && <pre className="value">{inspect(result.value)}</pre>}
-      {result.error !== undefined && (
-        <pre className={result.expectedThrow ? 'value' : 'error'}>
-          {result.expectedThrow ? 'threw as expected → ' : 'unexpected throw → '}
-          {inspect(result.error)}
-        </pre>
-      )}
-    </section>
-  );
-}
-
-function Fallback({
-  topic,
-  mod,
-  src,
-}: {
-  topic: Topic;
-  mod: Record<string, unknown>;
-  src: string;
-}) {
-  const entries = useMemo(() => introspect(mod), [mod]);
-  const installs = useMemo(() => prototypeInstalls(src), [src]);
-  const [expr, setExpr] = useState(() => seedExpression(entries, installs));
-  const [out, setOut] = useState<string>('');
-
-  useEffect(() => setExpr(seedExpression(entries, installs)), [entries, installs]);
-
-  const run = async () => {
-    try {
-      const v = await evaluate(expr, mod);
-      setOut(inspect(v));
-    } catch (e) {
-      setOut(`${e instanceof Error ? e.name + ': ' + e.message : String(e)}`);
-    }
-  };
-
-  return (
-    <>
-      <div className="notice">
-        No <code>{topic.name}.demo.ts</code> yet — showing this module's exports. Create{' '}
-        <code>{topic.srcPath.replace(/\.ts$/, '.demo.ts')}</code> for curated examples.
-      </div>
-
-      {installs.length > 0 && (
-        <div className="notice warn">
-          Importing this module installs{' '}
-          {installs.map((n) => (
-            <code key={n}>Array.prototype.{n}</code>
-          ))}
-          . It is live right now — try it below.
-        </div>
-      )}
-
-      <ul className="exports">
-        {entries.map((e) => (
-          <ExportRow key={e.key} entry={e} />
-        ))}
-      </ul>
-
-      {/* new Function is blocked by the production CSP, so the box is dev-only. */}
-      {import.meta.env.DEV && (
-        <div className="evalbox">
-          <label>Evaluate (JS expression, exports are in scope)</label>
-          <textarea value={expr} onChange={(ev) => setExpr(ev.target.value)} rows={3} />
-          <button onClick={run}>Run</button>
-          {out && <pre className="value">{out}</pre>}
-        </div>
-      )}
-    </>
-  );
-}
-
-function TestSource({ path }: { path: string }) {
-  const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void loadTestSourceAt(path).then((t) => alive && setSrc(t));
-    return () => {
-      alive = false;
-    };
-  }, [path]);
-  return (
-    <section className="case">
-      <h3>{path.split('/').pop()}</h3>
-      {src === null ? (
-        <p className="empty">Loading…</p>
-      ) : (
-        <pre className="code">
-          <code>{src}</code>
-        </pre>
-      )}
-    </section>
-  );
-}
-
-function ExportRow({ entry }: { entry: ExportEntry }) {
-  const sig =
-    entry.kind === 'function' || entry.kind === 'async' || entry.kind === 'generator'
-      ? `${entry.display}(${entry.params.join(', ')})`
-      : entry.display;
-
-  // Generators and iterables are pulled with a cap: idMaker() is infinite and spreading it
-  // would hang the tab permanently.
-  const preview =
-    entry.kind === 'generator' || entry.kind === 'iterable'
-      ? null
-      : entry.kind === 'value'
-        ? inspect(entry.value, { maxDepth: 2 })
-        : null;
-
-  return (
-    <li>
-      <code className="sig">{sig}</code>
-      <span className={`kind ${entry.kind}`}>{entry.kind}</span>
-      {entry.aliases.length > 0 && <span className="alias">also: {entry.aliases.join(', ')}</span>}
-      {entry.kind === 'iterable' && (
-        <pre className="value">{inspect(pull(entry.value as Iterable<unknown>))}</pre>
-      )}
-      {preview && <pre className="value">{preview}</pre>}
-    </li>
-  );
-}
-
-function TestsTab({
-  topic,
-  report,
-  testPaths,
-}: {
-  topic: Topic;
-  report: Report | null;
-  testPaths: string[];
-}) {
-  const [uiUp, setUiUp] = useState<boolean | null>(null);
+/** Dev only: the saved files' results from the real Vitest run, plus the full Vitest UI. */
+function VitestPanel({ unit, report }: { unit: Unit; report: Report | null }) {
+  const [uiUp, setUiUp] = useState<boolean | 'token' | null>(null);
   const [showUi, setShowUi] = useState(false);
-  const files = resultsFor(report, testPaths);
+  const files = resultsFor(report, testPaths(unit));
 
   useEffect(() => {
-    // Health-gate the iframe: if vitest is not running, Vite's proxy returns a raw
-    // ECONNREFUSED page, which is a confusing thing to embed.
-    if (!import.meta.env.DEV) return; // static site: no Vitest UI to probe
+    // Health-gate the iframe: without vitest, the proxy returns a raw ECONNREFUSED page.
+    // Vitest 5 answers 403 until the UI is opened with the token it prints at startup.
     let alive = true;
     fetch('/__vitest__/', { method: 'HEAD' })
-      .then((r) => alive && setUiUp(r.ok))
+      .then((r) => alive && setUiUp(r.ok || (r.status === 403 ? 'token' : false)))
       .catch(() => alive && setUiUp(false));
     return () => {
       alive = false;
@@ -455,83 +94,87 @@ function TestsTab({
   }, []);
 
   return (
-    <div className="tests">
-      {testPaths.length === 0 ? (
-        <div className="empty-state">
-          <p>No tests for this topic yet.</p>
-          <p>
-            Create <code>src/__tests__/{topic.name}.test.ts</code> and the badge plus results appear
-            here.
-          </p>
-        </div>
-      ) : (
-        <>
-          {!import.meta.env.DEV && (
-            <>
-              <p className="empty">
-                Run <code>pnpm dev</code> locally for live tests. This site only shows the source,
-                demo and test files.
-              </p>
-              {testPaths.map((p) => (
-                <TestSource key={p} path={p} />
-              ))}
-            </>
-          )}
-          {files.length === 0 && import.meta.env.DEV && (
-            <p className="empty">
-              Found <code>{testPaths.join(', ')}</code>, waiting for a run. Start{' '}
-              <code>pnpm dev</code>.
-            </p>
-          )}
-          {files.map((f) => (
-            <section key={f.name} className={`case ${f.status === 'failed' ? 'bad' : 'good'}`}>
-              <h3>
-                {f.name.split('/').pop()}
-                <em>
-                  {f.assertionResults.filter((a) => a.status === 'passed').length}/
-                  {f.assertionResults.length} passed
-                </em>
-              </h3>
-              <ul className="assertions">
-                {f.assertionResults.map((a, i) => (
-                  <li key={i} className={a.status}>
-                    <span className="mark">{a.status === 'passed' ? '✓' : '✗'}</span>
-                    {a.fullName || a.title}
-                    {a.failureMessages?.length ? (
-                      <pre className="error">{a.failureMessages.join('\n')}</pre>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </section>
+    <section className="grid gap-2 rounded-md border bg-card p-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <strong>Vitest (saved files)</strong>
+        <span className="flex-1" />
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => setShowUi((v) => !v)}
+          disabled={uiUp !== true}
+        >
+          {showUi ? 'Hide UI' : 'Show UI'}
+        </Button>
+        <Button asChild size="sm" variant="outline">
+          <a href="http://localhost:51204/__vitest__/" target="_blank" rel="noreferrer">
+            Open in new tab
+          </a>
+        </Button>
+      </div>
+      <p className="text-muted-foreground">
+        The output above runs your current editor code in the browser. This panel is the real Vitest
+        run for the files on disk.
+      </p>
+      {!unit.testFile && <p className="text-muted-foreground">No test file for this topic.</p>}
+      {unit.testFile && files.length === 0 && (
+        <p className="text-muted-foreground">
+          Waiting for a Vitest run of <code>{unit.testFile}</code>. Start <code>pnpm dev</code>.
+        </p>
+      )}
+      {files.map((f) => (
+        <ul key={f.name} className="grid gap-1 font-mono text-[13px]">
+          {f.assertionResults.map((a, i) => (
+            <li key={i} className={a.status === 'failed' ? 'text-destructive' : 'text-success'}>
+              {a.status === 'passed' ? '✓' : a.status === 'failed' ? '✗' : '○'}{' '}
+              {a.fullName || a.title}
+              {a.failureMessages?.length ? (
+                <pre className="ml-4 whitespace-pre-wrap">{a.failureMessages.join('\n')}</pre>
+              ) : null}
+            </li>
           ))}
-        </>
+        </ul>
+      ))}
+      {uiUp === 'token' && (
+        <p className="text-muted-foreground">
+          Vitest UI needs its access token. Open the <code>?token=</code> URL printed by{' '}
+          <code>pnpm dev</code> in the terminal.
+        </p>
       )}
+      {uiUp === false && (
+        <p className="text-muted-foreground">
+          Vitest UI is not running. Start it with <code>pnpm dev</code> (or{' '}
+          <code>pnpm test:ui</code>).
+        </p>
+      )}
+      {/* The trailing slash is load-bearing: without it the token middleware is skipped. */}
+      {showUi && uiUp === true && (
+        <iframe
+          src="/__vitest__/"
+          title="Vitest UI"
+          loading="lazy"
+          className="h-[70vh] w-full rounded-md border"
+        />
+      )}
+    </section>
+  );
+}
 
-      {import.meta.env.DEV && (
-        <div className="uipanel">
-          <div className="toolbar">
-            <strong>Full Vitest UI</strong>
-            <span className="spacer" />
-            <button onClick={() => setShowUi((v) => !v)} disabled={uiUp === false}>
-              {showUi ? 'Hide' : 'Show'}
-            </button>
-            {/* Escape hatch for every failure mode: proxy broken, vitest down, future headers. */}
-            <a href="http://localhost:51204/__vitest__/" target="_blank" rel="noreferrer">
-              Open in new tab →
-            </a>
-          </div>
-          {uiUp === false && (
-            <p className="empty">
-              Vitest UI is not running. Start it with <code>pnpm dev</code> (or{' '}
-              <code>pnpm test:ui</code>).
-            </p>
-          )}
-          {/* Trailing slash is load-bearing: /__vitest__ without it skips the token-injecting
-            middleware and the websocket is rejected, leaving the UI stuck on "connecting". */}
-          {showUi && uiUp && <iframe src="/__vitest__/" title="Vitest UI" loading="lazy" />}
-        </div>
-      )}
-    </div>
+export default function App() {
+  const report = useReport();
+  return (
+    <Playground
+      site="js"
+      title="JS Fundamentals"
+      root="src"
+      source={source}
+      tracker={tracker}
+      visualizerUrl={(p) => (import.meta.env.DEV ? `/src/${p}` : `${import.meta.env.BASE_URL}${p}`)}
+      modules={MODULES}
+      timeoutMs={15000}
+      runEntry={demoEntry}
+      unitBadge={import.meta.env.DEV ? (u) => <TestDot unit={u} report={report} /> : undefined}
+      testsExtra={import.meta.env.DEV ? (u) => <VitestPanel unit={u} report={report} /> : undefined}
+    />
   );
 }

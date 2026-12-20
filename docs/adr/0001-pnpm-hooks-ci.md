@@ -22,10 +22,10 @@ Option 3, adapted:
 - pnpm 10.14.0 (`packageManager`), Node 24 (`.nvmrc`), `engines.node >=22.19.0`. The lockfile was regenerated with `pnpm install`.
 - Prettier with the DSA `.prettierrc`, applied once in its own commit.
 - husky and lint-staged: pre-commit formats staged files and runs `scripts/check-agents.mjs` when docs change; commit-msg enforces conventional commits; pre-push runs `pnpm verify`.
-- `pnpm verify` = `check` (Prettier and agent docs) + `typecheck` + `test` + `build` + `build:site`.
+- `pnpm verify` = `check` (Prettier, tracker gate, agent docs) + `typecheck` + `test` + `build`. (Updated 2026-12-20: `build` is now the site build; the tsc library build is `build:lib` and stays out of `verify`.)
 - GitHub Actions only, job `verify` on push to `develop` and `main` and on pull requests. No GitLab CI (user's choice).
 - Branches: `develop` is the working branch. `main` needs a pull request and a green `verify`, admins included. Neither branch allows force-push or deletion.
-- No TRACKER: this repo has no solved/wip status, so the agent docs check does not require one.
+- Updated 2026-12-20: `docs/TRACKER.md` has one row per topic folder `src/<group>/<topic>/` with status `done` or `wip`. `scripts/gate.mjs` blocks hooks, CI and pre-push only on `done`; a folder missing from the table counts as `wip` and `check` warns. Same model as `data-structure-and-algorithm` (`solved` there).
 
 ## Consequences
 

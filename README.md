@@ -25,16 +25,20 @@ pnpm test:watch    # re-run tests on every file save
 pnpm dev           # Vite playground on :3000 + Vitest UI on :51204
 ```
 
-One tab is the whole loop. The page **auto-discovers everything under `src/`** -- create a
-file, hit save, and it appears in the sidebar with no registration anywhere. For each topic
-you get four tabs:
+One tab is the whole loop. The page **lists every topic folder under `src/`** -- create a
+file, hit save, and it appears in the sidebar with no registration anywhere, ordered and
+badged from `docs/TRACKER.md`. The layout is shared with the DSA playground
+([ADR-0004](docs/adr/0004-shared-playground-shell.md)). Each topic has six sections, in
+this order (URL `#/<group>/<name>/<section>`):
 
-| Tab         | Source                                                                      |
-| ----------- | --------------------------------------------------------------------------- |
-| **Problem** | the leading `/** … */` block and any trailing `//` notes in the file itself |
-| **Code**    | the file's source                                                           |
-| **Output**  | its `.demo.ts` sidecar, or an auto-generated form over its exports          |
-| **Tests**   | live pass/fail from the real Vitest run, plus the full Vitest UI            |
+| Section        | Source                                                                       |
+| -------------- | ---------------------------------------------------------------------------- |
+| **Overview**   | the leading `/** … */` block and any trailing `//` notes in the file itself  |
+| **Code**       | the topic's files in Monaco; edit and save with Cmd/Ctrl+S                   |
+| **Run**        | its `.demo.ts` cases on the current code (Cmd/Ctrl+Enter)                    |
+| **Tests**      | `.test.ts` in the browser, plus live Vitest results and the Vitest UI in dev |
+| **Approach**   | `approach.md`                                                                |
+| **Visualizer** | any `.html` page in the folder                                               |
 
 Vite compiles TypeScript on the fly, so there is **no build step** -- edit `src/`, save, and
 the page re-runs the demo. `pnpm serve` starts the app alone, without the test runner.
@@ -43,12 +47,12 @@ the page re-runs the demo. `pnpm serve` starts the app alone, without the test r
 
 ```bash
 pnpm typecheck     # type-check both projects (library + playground/demos/tests)
-pnpm verify        # check + typecheck + test + build + build:site
-pnpm build:site    # static playground into dist-site/ (base /js/)
-pnpm preview       # build:site, then serve http://localhost:8789/js/
-pnpm vitals        # after build:site: Lighthouse Core Web Vitals budgets
-pnpm build         # compile src/ to dist/ (library build; the playground never needs it)
-pnpm clean         # remove dist/
+pnpm verify        # check + typecheck + test + build
+pnpm build         # static playground into dist-site/ (base /js/)
+pnpm build:lib     # compile src/ to dist/ (library build; not in verify, nothing consumes it)
+pnpm preview       # build, then serve http://localhost:8789/js/
+pnpm vitals        # after build: Lighthouse Core Web Vitals budgets
+pnpm clean         # remove dist/ and dist-site/
 pnpm test:ui       # Vitest UI alone, without the playground
 pnpm dev:app       # playground alone, without the test runner
 ```
@@ -56,24 +60,26 @@ pnpm dev:app       # playground alone, without the test runner
 ## Project Structure
 
 ```
-src/                       # the library -- this is what builds to dist/
+src/                       # the library -- `pnpm build:lib` compiles it to dist/
 ├── polyfills/             # arrayMap, arrayFilter, arrayReduce, classNames,
-│   │                      #   flatten, promiseAll, promiseAny
-│   ├── flatten.ts         #   implementation
-│   └── flatten.demo.ts    #   runnable examples for the Output tab (optional)
-├── core/                  # debounce, throttle, curry, deepClone, deepEqual,
-│                          #   dataMerge, generatorExamples
-├── __tests__/             # <topic>.test.ts -- one file per topic
+│   └── flatten/           #   flatten, promiseAll, promiseAny: one folder per topic
+│       ├── flatten.ts         #   implementation
+│       ├── flatten.test.ts    #   tests
+│       └── flatten.demo.ts    #   runnable examples for the Run section (optional)
+├── core/                  # debounce, throttle, curry, deepClone, deepEqual, ...
+├── patterns/              # EventEmitter, lru, singleton, ...
 └── index.ts               # barrel export
 
-playground/                # dev-only React app; never built or deployed
-├── registry.ts            # import.meta.glob auto-discovery -- the core of it
+docs/TRACKER.md            # one row per topic folder: done or wip
+
+playground/                # React app; `pnpm build` deploys it at /js/
+├── shell/                 # shared UI, byte-identical copy of the DSA repo (ADR-0004)
+├── App.tsx                # adapter: topics -> units, demo run entry, Vitest panel
+├── api.ts                 # file source: dev file API or static globs + localStorage
+├── fsPlugin.ts            # dev-only /__fs/* file API for src/<group>/<name>/
 ├── demo.ts                # the .demo.ts contract + the case runner
 ├── inspect.ts             # value renderer (handles cycles, Map/Set, Symbols)
-├── doc.ts                 # pulls the problem statement out of source comments
-├── introspect.ts          # the no-demo fallback: exports -> a runnable form
-├── testReport.ts          # reads Vitest's JSON report for per-topic badges
-└── App.tsx                # sidebar + tabs
+└── testReport.ts          # reads Vitest's JSON report for per-topic badges
 ```
 
 ## How to Add a New Topic
@@ -83,20 +89,20 @@ Only step 1 is required. The page updates live after each step -- no restart.
 **1. The implementation** -- this alone makes the topic appear in the sidebar.
 
 ```bash
-touch src/core/myTopic.ts        # or src/polyfills/myTopic.ts
+mkdir src/core/myTopic && touch src/core/myTopic/myTopic.ts   # or src/polyfills/, src/patterns/
 ```
 
-With no demo yet, the Output tab introspects your exports and gives you a form plus a
-free-form expression box, so a brand-new file is immediately runnable.
+Open it in the Code section to edit and save; Run executes the file and shows its
+`console` output until a demo exists.
 
 **2. A problem statement** -- just write comments. A leading `/** … */` block becomes the
-Problem tab; trailing `//` lines are rendered as markdown, so long-form notes with headings
+Overview section; trailing `//` lines are rendered as markdown, so long-form notes with headings
 and fenced code work.
 
 **3. Curated examples** (optional):
 
 ```bash
-touch src/core/myTopic.demo.ts
+touch src/core/myTopic/myTopic.demo.ts
 ```
 
 ```ts
@@ -126,11 +132,11 @@ export default defineDemo({
 **4. Tests:**
 
 ```bash
-touch src/__tests__/myTopic.test.ts
+touch src/core/myTopic/myTopic.test.ts
 ```
 
-Named `<topic>.test.ts`, they bind to the topic automatically and drive its sidebar badge.
-Differently-named files are still matched by scanning their imports.
+Named `<topic>.test.ts` beside the topic, it binds automatically and drives its sidebar badge.
+Then add a row to `docs/TRACKER.md` (`wip` until the tests pass, then `done`).
 
 ## What's Covered
 

@@ -9,21 +9,21 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p playground/tsconfig.json",
+    "build": "vite build",
+    "build:lib": "tsc -p tsconfig.json",
+    "typecheck": "node scripts/gate.mjs typecheck",
     "format": "prettier --write .",
-    "check": "prettier --check . && node scripts/check-agents.mjs",
-    "verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build && pnpm build:site",
-    "test": "vitest run",
+    "check": "prettier --check . && node scripts/gate.mjs check && node scripts/check-agents.mjs",
+    "verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build",
+    "test": "node scripts/gate.mjs test",
     "test:watch": "vitest",
-    "clean": "rm -rf dist",
+    "clean": "rm -rf dist dist-site",
     "serve": "vite",
     "dev": "concurrently -k --restart-tries 3 --restart-after 1000 -n app,tests -c cyan,magenta \"pnpm:dev:app\" \"pnpm:test:ui\"",
     "dev:app": "vite",
     "test:ui": "vitest --ui --watch --open=false --api.port=51204 --api.strictPort --reporter=default --reporter=json --outputFile=playground/.vitest-report.json",
     "prepare": "husky",
-    "build:site": "vite build",
-    "preview": "pnpm build:site && wrangler dev --port 8789",
+    "preview": "pnpm build && wrangler dev --port 8789",
     "vitals": "lhci autorun --config=./lighthouserc.cjs"
   },
   "repository": {
@@ -39,27 +39,44 @@
   "homepage": "https://github.com/RohanGau/js-fundamentals#readme",
   "devDependencies": {
     "@lhci/cli": "0.17.0",
+    "@monaco-editor/react": "^4.7.0",
+    "@radix-ui/react-separator": "^1.2.4",
+    "@radix-ui/react-slot": "^1.5.4",
+    "@radix-ui/react-tabs": "^1.2.6",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/jsdom": "^27.0.0",
-    "@types/node": "^25.2.1",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^5.2.0",
-    "@vitest/ui": "^4.0.18",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/ui": "^5.1.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "concurrently": "^10.0.5",
+    "esbuild-wasm": "^0.28.2",
     "husky": "^9.1.7",
-    "jsdom": "^28.0.0",
+    "jsdom": "^31.0.1",
     "lint-staged": "^17.7.0",
+    "lucide-react": "^1.94.0",
     "marked": "^14.1.4",
+    "monaco-editor": "^0.58.0",
     "prettier": "^3.10.3",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
-    "vite": "^7.3.1",
-    "vitest": "^4.0.18",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
     "wrangler": "^4.173.1"
   },
   "packageManager": "pnpm@10.14.0",
   "engines": {
     "node": ">=22.19.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "dompurify": ">=3.5.0"
+    }
   }
 }

@@ -8,16 +8,17 @@ Central onboarding, architecture, harness, and senior-interview practice guide f
 
 ## Quick Commands
 
-| Command                       | What it does                                                                                      |
-| ----------------------------- | ------------------------------------------------------------------------------------------------- |
-| `pnpm test`                   | Run all Vitest suites once (`src/**/*.test.ts`)                                                   |
-| `pnpm test:watch`             | Run Vitest in watch mode                                                                          |
-| `pnpm typecheck`              | Type-check both `tsconfig.json` (library) and `playground/tsconfig.json` (playground/demos/tests) |
-| `pnpm build`                  | Compile `src/` library to `dist/` (excludes `*.test.ts`, `*.demo.ts`, `src/__tests__`)            |
-| `pnpm dev`                    | Start Vite playground (`:3000`) + Vitest UI (`:51204`, writes `playground/.vitest-report.json`)   |
-| `pnpm serve` / `pnpm dev:app` | Start Vite playground alone                                                                       |
-| `pnpm test:ui`                | Start Vitest UI alone                                                                             |
-| `pnpm clean`                  | Remove `dist/`                                                                                    |
+| Command                       | What it does                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `pnpm test`                   | Run Vitest through `scripts/gate.mjs` (`src/**/*.test.ts`)                                              |
+| `pnpm test:watch`             | Run Vitest in watch mode                                                                                |
+| `pnpm typecheck`              | Gate: type-check both `tsconfig.json` (library) and `playground/tsconfig.json` (playground/demos/tests) |
+| `pnpm build`                  | Build the static playground into `dist-site/` (base `/js/`); part of `verify`                           |
+| `pnpm build:lib`              | Compile `src/` library to `dist/` (excludes `*.test.ts`, `*.demo.ts`); not part of `verify`             |
+| `pnpm dev`                    | Start Vite playground (`:3000`) + Vitest UI (`:51204`, writes `playground/.vitest-report.json`)         |
+| `pnpm serve` / `pnpm dev:app` | Start Vite playground alone                                                                             |
+| `pnpm test:ui`                | Start Vitest UI alone                                                                                   |
+| `pnpm clean`                  | Remove `dist/`                                                                                          |
 
 ---
 
@@ -39,7 +40,7 @@ Antigravity workspace skill entrypoint (progressive disclosure): [.agents/skills
 
 1. **Zero runtime dependencies** in `src/` (what ships to `dist/`).
 2. **Explicit `.js` extensions** on all relative imports inside `src/` (including `*.test.ts` and `*.demo.ts`) because `tsconfig.json` uses `"module": "NodeNext"`.
-3. **No top-level side effects** in `src/<group>/<name>.ts` — both Vitest and the browser playground import implementation modules directly. Put runnable examples in `src/<group>/<name>.demo.ts`.
+3. **No top-level side effects** in `src/<group>/<name>/<name>.ts` — both Vitest and the browser playground import implementation modules directly. Put runnable examples in `src/<group>/<name>/<name>.demo.ts`.
 4. **Named + `default` exports** in implementation files, and re-export public library symbols from `src/index.ts`.
-5. **Keep glob arrays duplicated** literally in `playground/registry.ts` (`IMPL` and `IMPL_RAW`) so Vite's static analyzer discovers topics.
+5. **Do not edit `playground/shell/`**: it is copied byte-identical from `data-structure-and-algorithm` (ADR-0004); change it there first.
 6. **Document for 7+ YOE interviews** — every implementation should explain _why_ its JS runtime mechanics and TS types are written that way.

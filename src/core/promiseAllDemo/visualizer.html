@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Change settle times and outcomes to compare Promise.all, allSettled, race and any.">
+<title>Promise combinators - Visualizer</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0c10;--card:#12141a;--stage:#0d0f13;--pill:#181b22;--line:#343a4d;--text:#eef1f6;--sub:#c5cbd6;--muted:#a3abbd;--blue:#60a5fa;--blue-bg:#16284c;--btn:#26438e;--green:#86efac;--green-bg:#0f291a;--rose:#fecdd3;--rose-bg:#31121d;--amber:#fde68a;--amber-bg:#2e2410;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--tap:36px}
+@media (pointer:coarse){:root{--tap:44px}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+main{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 8px}
+p{margin:0 0 12px;color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+button,select,input{font:inherit;color:var(--text)}
+button{min-block-size:var(--tap);min-inline-size:var(--tap);padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:var(--pill);cursor:pointer}
+button.primary{background:var(--btn);border-color:var(--blue)}
+button:hover{border-color:var(--blue)}
+button[aria-pressed="true"]{background:var(--blue-bg);border-color:var(--blue);color:#cfe3ff}
+button:disabled{opacity:.5;cursor:not-allowed}
+select,input[type=number]{min-block-size:var(--tap);background:var(--pill);border:1px solid var(--line);border-radius:10px;padding:2px 8px}
+input[type=range]{inline-size:min(260px,100%);accent-color:var(--blue)}
+label{color:var(--sub)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+pre,code{font-family:var(--mono);font-size:.9rem}
+pre{margin:0;background:var(--stage);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;white-space:pre-wrap}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.box{background:var(--stage);border:1px solid var(--line);border-radius:10px;padding:10px;min-block-size:96px}
+.box h3{margin:0 0 6px;font-size:.85rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.box ol,.box ul{margin:0;padding-inline-start:20px}
+.box li{font-family:var(--mono);font-size:.9rem}
+.empty{color:var(--muted);font-style:italic}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.85rem;border:1px solid var(--line);background:var(--pill)}
+.ok{background:var(--green-bg);color:var(--green);border-color:var(--green)}
+.bad{background:var(--rose-bg);color:var(--rose);border-color:#fb7185}
+.warn{background:var(--amber-bg);color:var(--amber);border-color:#fbbf24}
+.status{min-block-size:3em;padding:10px 12px;border-radius:10px;background:var(--blue-bg);color:#dbeafe;border:1px solid var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px}
+.grid>*{min-inline-size:0;padding:0;border-radius:8px;text-align:center;font-family:var(--mono);font-size:.8rem}
+.cell{min-block-size:var(--tap);border:1px solid var(--line);background:var(--stage);color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:8px}
+.cell.on{background:var(--green-bg);color:var(--green);border-color:var(--green);font-weight:700}
+table{border-collapse:collapse;inline-size:100%}
+th,td{text-align:start;padding:6px 8px;border-bottom:1px solid var(--line);font-size:.92rem}
+th{color:var(--muted);font-weight:600}
+.bar{block-size:14px;border-radius:7px;background:var(--blue);min-inline-size:4px}
+.bar.rej{background:#fb7185}
+@media (prefers-reduced-motion:no-preference){.bar{transition:inline-size .2s}}
+.sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main>
+<h1>Promise combinators</h1>
+<p>Set when each promise settles and whether it resolves or rejects. The table shows when each combinator settles and with what.</p>
+<div class="card">
+<h2>Three promises</h2>
+<table><thead><tr><th scope="col">Promise</th><th scope="col">Settles at (ms)</th><th scope="col">Outcome</th><th scope="col">Timeline</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<div class="card"><h2>What each combinator does</h2>
+<table><thead><tr><th scope="col">Combinator</th><th scope="col">Settles at</th><th scope="col">Result</th></tr></thead><tbody id="res"></tbody></table>
+</div>
+</main>
+<script>
+const $=(id)=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+
+const P=[{t:300,ok:true},{t:100,ok:true},{t:200,ok:false}];
+const name=i=>'p'+(i+1);
+const rows=$('rows');
+P.forEach((p,i)=>{
+ const tr=el('tr');
+ tr.append(el('th',null,name(i)));tr.firstChild.scope='row';
+ const td1=el('td'),n=el('input');n.type='number';n.min='0';n.max='1000';n.step='50';n.value=p.t;n.id='t'+i;n.setAttribute('aria-label',name(i)+' settle time in milliseconds');n.oninput=()=>{p.t=Math.max(0,Math.min(1000,+n.value||0));draw()};td1.append(n);
+ const td2=el('td'),s=el('select');s.id='o'+i;s.setAttribute('aria-label',name(i)+' outcome');[['resolve',true],['reject',false]].forEach(([l,v])=>{const o=el('option',null,l);o.value=v;s.append(o)});s.value=String(p.ok);s.onchange=()=>{p.ok=s.value==='true';draw()};td2.append(s);
+ const td3=el('td');td3.append(el('div','bar'));td3.firstChild.id='b'+i;
+ tr.append(td1,td2,td3);rows.append(tr);
+});
+function draw(){
+ P.forEach((p,i)=>{const b=$('b'+i);b.style.inlineSize=(p.t/1000*100)+'%';b.className='bar'+(p.ok?'':' rej');b.title=name(i)+' '+(p.ok?'resolves':'rejects')+' at '+p.t+' ms'});
+ const idx=P.map((p,i)=>i);
+ const byTime=idx.slice().sort((a,b)=>P[a].t-P[b].t||a-b);
+ const ful=byTime.filter(i=>P[i].ok),rej=byTime.filter(i=>!P[i].ok);
+ const maxT=Math.max(...P.map(p=>p.t));
+ const out=[];
+ // all
+ out.push(['Promise.all',rej.length?P[rej[0]].t:maxT,rej.length?['bad','rejects with '+name(rej[0])+"'s reason (fail fast; the others keep running)"]:['ok','fulfils with all values, in input order']]);
+ out.push(['Promise.allSettled',maxT,['ok','always fulfils with one {status} entry per promise']]);
+ out.push(['Promise.race',P[byTime[0]].t,P[byTime[0]].ok?['ok','fulfils with '+name(byTime[0])]:['bad','rejects with '+name(byTime[0])]]);
+ out.push(['Promise.any',ful.length?P[ful[0]].t:maxT,ful.length?['ok','fulfils with '+name(ful[0])+' (first FULFILMENT; rejections are ignored)']:['bad','rejects with AggregateError (all rejected)']]);
+ const tb=$('res');tb.replaceChildren();
+ out.forEach(([n,t,[k,txt]])=>{const tr=el('tr');tr.append(el('th',null,n));tr.firstChild.scope='row';tr.append(el('td',null,t+' ms'));const td=el('td');td.append(el('span','pill '+k,txt));tr.append(td);tb.append(tr)});
+}
+draw();
+
+</script>
+</body>
+</html>

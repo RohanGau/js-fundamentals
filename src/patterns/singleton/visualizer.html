@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Singleton visualizer</title>
+    <style>
+      :root { color-scheme: light dark; --b: #8884; --acc: #2563eb; }
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 1rem auto; padding: 0 1rem; }
+      button { font: inherit; padding: 0.4rem 0.8rem; margin: 0 0.4rem 0.4rem 0; }
+      .slot { border: 2px solid var(--b); border-radius: 6px; padding: 0.6rem 1rem; margin: 0.5rem 0; }
+      .slot.set { border-color: var(--acc); }
+      :focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+    <h1>Singleton: one slot, lazy creation</h1>
+    <p>Each call to <code>getInstance()</code> creates only if the slot is empty (<code>??=</code>).</p>
+    <button id="get">getInstance()</button>
+    <button id="reset">reset() (test seam)</button>
+    <div id="slot" class="slot" role="status" aria-live="polite"></div>
+    <p id="calls"></p>
+    <ol id="log"></ol>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let instance, calls = 0, created = 0, last;
+      const log = (t) => { const li = document.createElement('li'); li.textContent = t; $('log').prepend(li); };
+      function render() {
+        const s = $('slot');
+        s.className = 'slot' + (instance ? ' set' : '');
+        s.textContent = instance ? `Config instance #${instance.id} (stored in static slot)` : 'static instance: undefined';
+        $('calls').textContent = `calls: ${calls}, constructed: ${created}`;
+      }
+      $('get').onclick = () => {
+        calls++;
+        const had = !!instance;
+        instance ??= { id: ++created };
+        log(had ? `getInstance() reused #${instance.id}; same === ${last === instance}` : `getInstance() constructed #${instance.id}`);
+        last = instance;
+        render();
+      };
+      $('reset').onclick = () => { instance = undefined; log('reset(): slot cleared, next call builds a new one'); render(); };
+      render();
+    </script>
+  </main>
+  </body>
+</html>

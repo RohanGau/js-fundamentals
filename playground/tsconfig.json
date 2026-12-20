@@ -32,7 +32,7 @@
     // vite/client is what makes import.meta.glob and ?raw typecheck.
     "types": ["vite/client"],
 
-    "paths": { "@pg/*": ["./*"] }
+    "paths": { "@pg/*": ["./*"], "@/*": ["./*"] }
   },
   // Everything that does NOT ship: the playground itself, the demo sidecars, and the
   // tests (all three are excluded from the root tsconfig, which builds dist/).

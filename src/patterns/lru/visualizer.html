@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LRU Cache visualizer</title>
+    <style>
+      :root { color-scheme: light dark; --b: #8884; --acc: #2563eb; --bad: #dc2626; }
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 1rem auto; padding: 0 1rem; }
+      form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
+      label { display: grid; font-size: 0.85rem; }
+      input, button { font: inherit; padding: 0.35rem 0.6rem; }
+      #row { display: flex; gap: 0.5rem; min-height: 3.5rem; margin: 1rem 0 0.25rem; }
+      .cell { border: 2px solid var(--b); border-radius: 6px; padding: 0.5rem 0.9rem; min-width: 3.5rem; text-align: center; }
+      .cell.new { border-color: var(--acc); }
+      .ends { display: flex; justify-content: space-between; font-size: 0.8rem; opacity: 0.8; }
+      #log { padding-left: 1.2rem; }
+      #log li.evict { color: var(--bad); font-weight: 600; }
+      :focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+    <h1>LRU cache (Map order)</h1>
+    <p>A Map iterates in insertion order. Delete + set moves a key to the newest end; the first key is evicted.</p>
+    <form id="f">
+      <label>Capacity <input id="cap" type="number" min="1" max="8" value="3" /></label>
+      <label>Key <input id="k" value="a" size="4" required /></label>
+      <label>Value <input id="v" value="1" size="4" /></label>
+      <button type="submit">put</button>
+      <button type="button" id="get">get</button>
+      <button type="button" id="reset">reset</button>
+    </form>
+    <div class="ends" aria-hidden="true"><span>oldest (evicted first)</span><span>newest</span></div>
+    <div id="row" role="list" aria-label="Cache entries, oldest to newest"></div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <h2>Log</h2>
+    <ol id="log"></ol>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let map = new Map();
+      const say = (t, cls) => {
+        $('status').textContent = t;
+        const li = document.createElement('li');
+        li.textContent = t;
+        if (cls) li.className = cls;
+        $('log').prepend(li);
+      };
+      function render(newKey) {
+        $('row').replaceChildren(
+          ...[...map].map(([k, v]) => {
+            const d = document.createElement('div');
+            d.className = 'cell' + (k === newKey ? ' new' : '');
+            d.setAttribute('role', 'listitem');
+            d.textContent = `${k}: ${v}`;
+            return d;
+          })
+        );
+      }
+      $('f').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cap = Math.max(1, Math.floor(+$('cap').value) || 1);
+        const k = $('k').value, v = $('v').value;
+        map.delete(k);
+        map.set(k, v);
+        say(`put(${k}, ${v}) moved to newest end`);
+        while (map.size > cap) {
+          const old = map.keys().next().value;
+          map.delete(old);
+          say(`evicted ${old} (oldest)`, 'evict');
+        }
+        render(k);
+      });
+      $('get').addEventListener('click', () => {
+        const k = $('k').value;
+        if (!map.has(k)) { say(`get(${k}) miss`); return; }
+        const v = map.get(k);
+        map.delete(k);
+        map.set(k, v);
+        say(`get(${k}) hit, refreshed to newest`);
+        render(k);
+      });
+      $('reset').addEventListener('click', () => { map = new Map(); $('log').replaceChildren(); say('cleared'); render(); });
+      render();
+    </script>
+  </main>
+  </body>
+</html>

@@ -2,8 +2,8 @@
 
 Terms with a repo-specific meaning.
 
-- **Topic**: one implementation under `src/<group>/<name>.ts` with its `.demo.ts` and `.test.ts`.
-- **Demo**: a `<name>.demo.ts` sidecar that the playground runs in the Output tab.
-- **IMPL / IMPL_RAW**: the two glob arrays in `playground/registry.ts`. They must stay literally duplicated.
-- **Playground**: the Vite + React app in `playground/` that auto-discovers topics with `import.meta.glob`.
+- **Topic**: one folder `src/<group>/<name>/` with `<name>.ts`, `.demo.ts`, `.test.ts` and `approach.md`. The playground calls it a unit.
+- **Demo**: a `<name>.demo.ts` sidecar that the playground runs in the Run section.
+- **Shell**: `playground/shell/`, the playground UI shared with the DSA repo, copied byte-identical (ADR-0004).
+- **Playground**: the Vite + React app in `playground/`; sections Overview, Code, Run, Tests, Approach, Visualizer.
 - **7+ YOE standard**: the interview-grade terminology notes described in `.agents/interview/interview-practice.md`.

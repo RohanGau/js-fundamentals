@@ -1,8 +1,35 @@
 // Web Vitals gate (docs/adr/0003). Lighthouse mobile defaults (simulated slow 4G, 4x CPU), median
 // of 3 runs, served by `wrangler dev` from the built dist-site/ with the production _headers.
-// Run `pnpm build:site` first. TBT stands in for INP because a lab run has no real user input.
+// Run `pnpm build` first. TBT stands in for INP because a lab run has no real user input.
+const { readdirSync } = require('node:fs');
+const { join, relative } = require('node:path');
+
 const PORT = 4700;
 const base = `http://localhost:${PORT}/js/`;
+const dist = join(__dirname, 'dist-site');
+
+// Every topic visualizer copied into dist-site/<group>/<name>/visualizer.html is audited too.
+function visualizerFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory()
+      ? e.name === 'assets'
+        ? []
+        : visualizerFiles(join(dir, e.name))
+      : e.name === 'visualizer.html'
+        ? [join(dir, e.name)]
+        : []
+  );
+}
+const visualizers = visualizerFiles(dist)
+  .map(
+    (f) =>
+      base +
+      relative(dist, f)
+        .split('\\')
+        .join('/')
+        .replace(/\.html$/, '')
+  )
+  .sort();
 
 function budgets({ tbt = 200, performance = 0.9, score = 'error' } = {}) {
   const median = { aggregationMethod: 'median-run' };
@@ -25,12 +52,17 @@ module.exports = {
       startServerCommand: `pnpm exec wrangler dev --port ${PORT} --inspector-port ${PORT + 1000}`,
       startServerReadyPattern: 'Ready on',
       startServerReadyTimeout: 60000,
-      url: [base],
+      url: [base, ...visualizers],
       numberOfRuns: 3,
       settings: { chromeFlags: '--no-sandbox' },
     },
     assert: {
-      assertions: budgets(),
+      assertMatrix: [
+        // Visualizers: plain HTML pages, strict Core Web Vitals budgets.
+        { matchingUrlPattern: '/js/.+/visualizer', assertions: budgets() },
+        // Playground (the index page): same budgets as before.
+        { matchingUrlPattern: '/js/$', assertions: budgets() },
+      ],
     },
     upload: { target: 'filesystem', outputDir: './reports/vitals' },
   },

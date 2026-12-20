@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Watch a Map cache hit and miss for primitives and objects.">
+<title>Memoize - Visualizer</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0c10;--card:#12141a;--stage:#0d0f13;--pill:#181b22;--line:#343a4d;--text:#eef1f6;--sub:#c5cbd6;--muted:#a3abbd;--blue:#60a5fa;--blue-bg:#16284c;--btn:#26438e;--green:#86efac;--green-bg:#0f291a;--rose:#fecdd3;--rose-bg:#31121d;--amber:#fde68a;--amber-bg:#2e2410;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--tap:36px}
+@media (pointer:coarse){:root{--tap:44px}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+main{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 8px}
+p{margin:0 0 12px;color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+button,select,input{font:inherit;color:var(--text)}
+button{min-block-size:var(--tap);min-inline-size:var(--tap);padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:var(--pill);cursor:pointer}
+button.primary{background:var(--btn);border-color:var(--blue)}
+button:hover{border-color:var(--blue)}
+button[aria-pressed="true"]{background:var(--blue-bg);border-color:var(--blue);color:#cfe3ff}
+button:disabled{opacity:.5;cursor:not-allowed}
+select,input[type=number]{min-block-size:var(--tap);background:var(--pill);border:1px solid var(--line);border-radius:10px;padding:2px 8px}
+input[type=range]{inline-size:min(260px,100%);accent-color:var(--blue)}
+label{color:var(--sub)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+pre,code{font-family:var(--mono);font-size:.9rem}
+pre{margin:0;background:var(--stage);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;white-space:pre-wrap}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.box{background:var(--stage);border:1px solid var(--line);border-radius:10px;padding:10px;min-block-size:96px}
+.box h3{margin:0 0 6px;font-size:.85rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.box ol,.box ul{margin:0;padding-inline-start:20px}
+.box li{font-family:var(--mono);font-size:.9rem}
+.empty{color:var(--muted);font-style:italic}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.85rem;border:1px solid var(--line);background:var(--pill)}
+.ok{background:var(--green-bg);color:var(--green);border-color:var(--green)}
+.bad{background:var(--rose-bg);color:var(--rose);border-color:#fb7185}
+.warn{background:var(--amber-bg);color:var(--amber);border-color:#fbbf24}
+.status{min-block-size:3em;padding:10px 12px;border-radius:10px;background:var(--blue-bg);color:#dbeafe;border:1px solid var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px}
+.grid>*{min-inline-size:0;padding:0;border-radius:8px;text-align:center;font-family:var(--mono);font-size:.8rem}
+.cell{min-block-size:var(--tap);border:1px solid var(--line);background:var(--stage);color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:8px}
+.cell.on{background:var(--green-bg);color:var(--green);border-color:var(--green);font-weight:700}
+table{border-collapse:collapse;inline-size:100%}
+th,td{text-align:start;padding:6px 8px;border-bottom:1px solid var(--line);font-size:.92rem}
+th{color:var(--muted);font-weight:600}
+.bar{block-size:14px;border-radius:7px;background:var(--blue);min-inline-size:4px}
+.bar.rej{background:#fb7185}
+@media (prefers-reduced-motion:no-preference){.bar{transition:inline-size .2s}}
+.sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main>
+<h1>Memoize</h1>
+<p>Call a memoized function with different arguments and see when the real function runs.</p>
+<div class="card">
+<div class="row">
+<button id="c2">call(2)</button><button id="c3">call(3)</button>
+<button id="cnew">call({ id: 1 }) new literal</button>
+<button id="cref">call(sameObj) same reference</button>
+<button id="reset">Reset</button>
+</div>
+<div id="status" class="status" role="status" aria-live="polite">Press a call button.</div>
+<div class="cols" style="margin-top:12px">
+<div class="box"><h3>Cache (Map)</h3><ul id="cache"></ul></div>
+<div class="box"><h3>Real fn runs</h3><div id="runs">0</div></div>
+<div class="box"><h3>Calls so far</h3><ol id="log"></ol></div>
+</div></div>
+<div class="card"><h2>Why objects miss</h2><p>The cache is a Map keyed by the argument. Primitives match by value. Objects match by reference, so a fresh literal <code>{ id: 1 }</code> is always a new key. Use one stable reference, or build a string key for object arguments.</p></div>
+</main>
+<script>
+const $=(id)=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+
+let cache,runs,log,ids,sameObj,seq;
+function reset(){cache=new Map();runs=0;log=[];ids=new Map();sameObj={};seq=0;$('status').textContent='Press a call button.';draw()}
+function idOf(o){if(!ids.has(o))ids.set(o,'obj#'+(++seq));return ids.get(o)}
+function show(k){return typeof k==='object'?idOf(k):String(k)}
+function call(k,label){
+ const hit=cache.has(k);
+ if(!hit){runs++;cache.set(k,'result of '+show(k))}
+ log.push(label+(hit?' : HIT':' : MISS'));
+ $('status').textContent=label+(hit?' is a cache hit. The real function did not run.':' is a cache miss. The real function ran and the result was stored.');
+ draw();
+}
+function draw(){
+ const c=$('cache');c.replaceChildren();
+ if(!cache.size)c.append(el('li','empty','empty'));
+ cache.forEach((v,k)=>c.append(el('li',null,show(k)+' -> '+v)));
+ $('runs').textContent=String(runs);
+ const l=$('log');l.replaceChildren();log.forEach(x=>l.append(el('li',null,x)));
+}
+$('c2').onclick=()=>call(2,'call(2)');
+$('c3').onclick=()=>call(3,'call(3)');
+$('cnew').onclick=()=>call({id:1},'call({ id: 1 })');
+$('cref').onclick=()=>call(sameObj,'call(sameObj)');
+$('reset').onclick=reset;
+reset();
+
+</script>
+</body>
+</html>
