@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { marked } from 'marked';
+import { Badge as UiBadge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getTopics, loadTestSourceAt, resolveFuzzyTests, subscribe, type Topic } from './registry';
 import { extractDoc } from './doc';
 import { inspect } from './inspect';
@@ -82,7 +85,7 @@ export default function App() {
       <aside>
         <h1>
           JS Fundamentals
-          <span className="count">{topics.length}</span>
+          <UiBadge variant="secondary">{topics.length}</UiBadge>
         </h1>
         {grouped.map(([group, items]) => (
           <section key={group}>
@@ -114,34 +117,42 @@ export default function App() {
         {!current ? (
           <p className="empty">No topics found under src/.</p>
         ) : (
-          <>
+          <Tabs
+            value={tab}
+            onValueChange={(t) => go(current.id, t as Tab)}
+            className="flex-1 gap-0"
+          >
             <header>
               <div>
                 <h2>{current.id}</h2>
                 <code>{current.srcPath}</code>
               </div>
-              <nav>
+              <TabsList aria-label="Topic sections">
                 {TABS.map((t) => (
-                  <button
-                    key={t}
-                    className={t === tab ? 'active' : ''}
-                    onClick={() => go(current.id, t)}
-                  >
+                  <TabsTrigger key={t} value={t} className="capitalize">
                     {t}
-                  </button>
+                  </TabsTrigger>
                 ))}
-              </nav>
+              </TabsList>
             </header>
             <div className="panel">
-              {tab === 'problem' && <ProblemTab topic={current} />}
-              {tab === 'approach' && <ApproachTab topic={current} />}
-              {tab === 'code' && <CodeTab topic={current} />}
-              {tab === 'output' && <OutputTab topic={current} />}
-              {tab === 'tests' && (
+              <TabsContent value="problem">
+                <ProblemTab topic={current} />
+              </TabsContent>
+              <TabsContent value="approach">
+                <ApproachTab topic={current} />
+              </TabsContent>
+              <TabsContent value="code">
+                <CodeTab topic={current} />
+              </TabsContent>
+              <TabsContent value="output">
+                <OutputTab topic={current} />
+              </TabsContent>
+              <TabsContent value="tests">
                 <TestsTab topic={current} report={report} testPaths={testPathsFor(current)} />
-              )}
+              </TabsContent>
             </div>
-          </>
+          </Tabs>
         )}
       </main>
     </div>
@@ -301,9 +312,9 @@ function OutputTab({ topic }: { topic: Topic }) {
         <>
           <div className="toolbar">
             {demo.title && <strong>{demo.title}</strong>}
-            <button onClick={runAll} disabled={busy}>
+            <Button size="sm" variant="secondary" onClick={runAll} disabled={busy}>
               {busy ? 'Running…' : 'Re-run'}
-            </button>
+            </Button>
           </div>
           {results.map((r, i) => (
             <CaseView key={i} result={r} />
@@ -399,7 +410,9 @@ function Fallback({
         <div className="evalbox">
           <label>Evaluate (JS expression, exports are in scope)</label>
           <textarea value={expr} onChange={(ev) => setExpr(ev.target.value)} rows={3} />
-          <button onClick={run}>Run</button>
+          <Button size="sm" variant="secondary" onClick={run}>
+            Run
+          </Button>
           {out && <pre className="value">{out}</pre>}
         </div>
       )}
@@ -448,7 +461,9 @@ function ExportRow({ entry }: { entry: ExportEntry }) {
   return (
     <li>
       <code className="sig">{sig}</code>
-      <span className={`kind ${entry.kind}`}>{entry.kind}</span>
+      <UiBadge variant="outline" className="uppercase">
+        {entry.kind}
+      </UiBadge>
       {entry.aliases.length > 0 && <span className="alias">also: {entry.aliases.join(', ')}</span>}
       {entry.kind === 'iterable' && (
         <pre className="value">{inspect(pull(entry.value as Iterable<unknown>))}</pre>
@@ -543,13 +558,20 @@ function TestsTab({
           <div className="toolbar">
             <strong>Full Vitest UI</strong>
             <span className="spacer" />
-            <button onClick={() => setShowUi((v) => !v)} disabled={uiUp === false}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setShowUi((v) => !v)}
+              disabled={uiUp === false}
+            >
               {showUi ? 'Hide' : 'Show'}
-            </button>
+            </Button>
             {/* Escape hatch for every failure mode: proxy broken, vitest down, future headers. */}
-            <a href="http://localhost:51204/__vitest__/" target="_blank" rel="noreferrer">
-              Open in new tab →
-            </a>
+            <Button asChild size="sm" variant="outline">
+              <a href="http://localhost:51204/__vitest__/" target="_blank" rel="noreferrer">
+                Open in new tab →
+              </a>
+            </Button>
           </div>
           {uiUp === false && (
             <p className="empty">

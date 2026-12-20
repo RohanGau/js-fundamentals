@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -9,9 +10,13 @@ const VITEST_UI_PORT = 51204;
 export default defineConfig(({ command }) => ({
   // Root stays the repo root so the playground can import straight from ../src and so
   // Vite's fs.allow (which resolves to the workspace root) covers both directories.
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   resolve: {
-    alias: { '@pg': new URL('./playground', import.meta.url).pathname },
+    // `@/` is the UI source root in every repo (docs/CONVENTIONS.md, "UI library").
+    alias: {
+      '@pg': new URL('./playground', import.meta.url).pathname,
+      '@': new URL('./playground', import.meta.url).pathname,
+    },
   },
   server: {
     port: 3000,
@@ -36,7 +41,7 @@ export default defineConfig(({ command }) => ({
   ...(command === 'build' && {
     base: '/js/',
     publicDir: new URL('./playground/public', import.meta.url).pathname,
-    plugins: [react(), flattenPlaygroundHtml(), copyVisualizers()],
+    plugins: [react(), tailwindcss(), flattenPlaygroundHtml(), copyVisualizers()],
     build: {
       outDir: new URL('./dist-site', import.meta.url).pathname,
       emptyOutDir: true,

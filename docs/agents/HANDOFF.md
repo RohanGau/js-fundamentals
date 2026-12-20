@@ -11,6 +11,7 @@ _Last updated: 2026-12-20, WS7 cross-repo docs, skills parity and consistency ch
 - WS1 alignment: Vite 8, Vitest 5, plugin-react 6 ([docs/CONVENTIONS.md](../CONVENTIONS.md)). `vite.config.ts` flattens `index.html` in `writeBundle`.
 - Static playground at `/js/` ([ADR-0002](../adr/0002-deploy-playground-at-js-path.md)), vitals budgets ([ADR-0003](../adr/0003-web-vitals-budgets.md)), CI jobs `verify`, `vitals`, `deploy`.
 - `main` needs a PR and green `verify`; `develop` blocks force-push and deletion.
+- Shared shadcn/ui library (docs/CONVENTIONS.md, "UI library"): UI files are copied in and kept byte-identical; `pnpm consistency` in frontend-architecture-lab checks them. Add a component in one repo, then copy it to the other two.
 
 ## Next
 
