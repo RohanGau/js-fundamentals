@@ -45,8 +45,8 @@
     "@radix-ui/react-tabs": "^1.2.6",
     "@tailwindcss/vite": "^4.3.5",
     "@types/jsdom": "^30.0.0",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/ui": "^5.1.2",
@@ -58,7 +58,7 @@
     "jsdom": "^31.0.1",
     "lint-staged": "^17.7.0",
     "lucide-react": "^1.94.0",
-    "marked": "^14.1.4",
+    "marked": "^18.4.2",
     "monaco-editor": "^0.58.0",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
@@ -66,9 +66,9 @@
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.175.0"
   },
   "packageManager": "pnpm@10.14.0",
   "engines": {
