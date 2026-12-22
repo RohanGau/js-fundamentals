@@ -52,7 +52,8 @@ pnpm format          # prettier --write
 ## Quality gates
 
 - Hooks: pre-commit = Prettier on staged files + tracker gate + agent docs check; commit-msg = conventional commits; pre-push = `pnpm verify`.
-- CI: GitHub Actions `verify` job on push to `develop`/`main` and on pull requests. No GitLab.
+- CI: GitHub Actions `verify` job on push to `develop`/`main` and on pull requests. No GitLab. Job `consistency` runs the cross-repo check ([docs/CONVENTIONS.md](docs/CONVENTIONS.md#consistency-check)); it is not required, but red means a shared change must be ported to the siblings.
+- Enforced by `pnpm check` (`scripts/check-agents.local.mjs`): relative imports in `src/` end in `.js`.
 - Branches: work on `develop`; `main` only through a pull request with green `verify`.
 - Deploy ([ADR-0002](docs/adr/0002-deploy-playground-at-js-path.md)): job `deploy` after `verify` and `vitals`; `develop` → https://stage.rohangautam.dev/js/, `main` → https://rohangautam.dev/js/.
 - Tracker: `done` topics block commit, push and CI; `wip` topics only report. A topic missing from the table counts as `wip`.
