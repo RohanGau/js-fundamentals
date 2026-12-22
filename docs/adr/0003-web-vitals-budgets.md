@@ -43,3 +43,12 @@ Local `wrangler dev`, Lighthouse mobile defaults, median of 3, 2026-12-15, first
 
 - If the playground later loads a heavy editor, the performance score will fail first. Record any loosened budget here with the reason.
 - Reverse: delete the `vitals` job and `lighthouserc.cjs`.
+
+## Amendment, 2026-12-23: audit what changed
+
+`vitals` took 4.5 to 9.5 minutes, most of it on visualizers that had not changed.
+
+- CI audits the playground and the visualizers changed since `VITALS_BASE` ([lighthouserc.cjs](../../lighthouserc.cjs)). A change to the build or server config audits every page, as does a failed diff.
+- [vitals-weekly.yml](../../.github/workflows/vitals-weekly.yml) audits every page each Monday and on demand.
+- Budgets and the 3 runs per page are unchanged. `pnpm vitals` locally still audits every page.
+- Trade-off: a regression from a tool upgrade that only affects an unchanged visualizer is found by the weekly run, not before deploy.
