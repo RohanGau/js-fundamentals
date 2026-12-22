@@ -57,7 +57,7 @@ pnpm format          # prettier --write
 - Branches: work on `develop`; `main` only through a pull request with green `verify`.
 - Deploy ([ADR-0002](docs/adr/0002-deploy-playground-at-js-path.md)): job `deploy` after `verify` and `vitals`; `develop` → https://stage.rohangautam.dev/js/, `main` → https://rohangautam.dev/js/.
 - Tracker: `done` topics block commit, push and CI; `wip` topics only report. A topic missing from the table counts as `wip`.
-- Web Vitals ([ADR-0003](docs/adr/0003-web-vitals-budgets.md)): CI job `vitals` runs `pnpm vitals`; `deploy` needs it. Run `pnpm build && pnpm vitals` after changing what the playground loads.
+- Web Vitals ([ADR-0003](docs/adr/0003-web-vitals-budgets.md)): CI job `vitals` runs `pnpm vitals` on the playground and changed visualizers; `deploy` needs it. `vitals-weekly.yml` audits every page. Run `pnpm build && pnpm vitals` after changing what the playground loads.
 
 ## Non-negotiable rules
 
