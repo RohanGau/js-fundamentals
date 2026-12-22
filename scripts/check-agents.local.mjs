@@ -2,11 +2,11 @@
 // Turns AGENTS.md "Coding standards" rules into errors so agents get told, not just asked.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import ts from 'typescript';
 
 export const required = [];
 
 const SOURCE = /\.(js|ts|mjs)$/;
-const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+)['"](\.{1,2}\/[^'"]+)['"]/gm;
 
 function walk(root, dir, out = []) {
   for (const e of readdirSync(join(root, dir), { withFileTypes: true })) {
@@ -17,12 +17,33 @@ function walk(root, dir, out = []) {
   return out;
 }
 
+function specifierOf(node) {
+  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return node.moduleSpecifier;
+  if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
+    return node.arguments[0];
+  if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument))
+    return node.argument.literal;
+}
+
 export function check({ root, fail }) {
   for (const file of walk(root, 'src')) {
-    const text = readFileSync(join(root, file), 'utf8');
-    for (const [, spec] of text.matchAll(SPECIFIER)) {
-      if (!spec.endsWith('.js'))
-        fail(file, `relative import '${spec}' must end in .js (AGENTS.md Coding standards)`);
-    }
+    // Parsed, not pattern-matched, so comments and strings cannot trigger the rule.
+    const source = ts.createSourceFile(
+      file,
+      readFileSync(join(root, file), 'utf8'),
+      ts.ScriptTarget.Latest
+    );
+    const visit = (node) => {
+      const spec = specifierOf(node);
+      if (
+        spec &&
+        ts.isStringLiteralLike(spec) &&
+        /^\.{1,2}\//.test(spec.text) &&
+        !spec.text.endsWith('.js')
+      )
+        fail(file, `relative import '${spec.text}' must end in .js (AGENTS.md Coding standards)`);
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
   }
 }

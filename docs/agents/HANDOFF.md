@@ -1,10 +1,11 @@
 # Handoff
 
-_Last updated: 2026-12-20, shared playground shell (ADR-0004)._
+_Last updated: 2026-12-22, dependency PRs merged to develop; guardrail rules fixed._
 
 ## Now
 
-- Guardrails phase 1 (2026-12-22, branch `chore/agent-guardrails-p1`, uncommitted): `pnpm check` now fails a relative import in `src/` without `.js` (`scripts/check-agents.local.mjs`). `ci.yml` has a non-blocking `consistency` job (cross-repo check, siblings at `develop`). Shared `check-agents.mjs` ignores links inside inline code.
+- 2026-12-22 (uncommitted): the `.js` import rule now reads the TypeScript syntax tree (revisit at TypeScript 7). `vite`, `@types/node`, `@types/react` match DSA. `ci.yml` pnpm action label corrected. LAB not yet bumped, so `consistency` stays red. TypeScript 7 PR on hold.
+- Guardrails phase 1 (2026-12-22, on `develop`): `pnpm check` now fails a relative import in `src/` without `.js` (`scripts/check-agents.local.mjs`). `ci.yml` has a non-blocking `consistency` job (cross-repo check, siblings at `develop`). Shared `check-agents.mjs` ignores links inside inline code.
 - Brand icons (2026-12-21): `playground/public/` serves the same favicon set as rohangautam.dev and `/lab/` (copied from `frontend-architecture-lab/shared/brand/`, ADR-0009 there); linked in `playground/index.html` instead of the old inline placeholder. Do not edit them here; `pnpm consistency` in LAB checks the bytes.
 - Shared playground shell ([ADR-0004](../adr/0004-shared-playground-shell.md)): `playground/shell/` is a byte-identical copy of the DSA shell; change it there first. Sections Overview, Code (editable Monaco), Run (demo cases on edited code), Tests (in-browser harness, plus the live Vitest report in dev), Approach, Visualizer. `App.tsx`, `api.ts` and `fsPlugin.ts` are the adapter. 226/226 tests pass in the harness.
 - WS7: TRACKER has a shared Decisions index (sibling ADR links); AGENTS.md follows the shared skeleton; new skills `start-topic` and `save-context`; `check-agents.mjs` is identical to the other repos (repo-specific part in `check-agents.local.mjs`); jsdom bumped to ^31.0.1 to match LAB. Cross-repo check: `pnpm consistency` in `frontend-architecture-lab`.
@@ -37,4 +38,4 @@ _Last updated: 2026-12-20, shared playground shell (ADR-0004)._
 
 ## Suggested commit
 
-`feat(playground): adopt the shared unit-first shell with an editable Monaco`
+`fix(guardrails): check imports on the syntax tree and match DSA tool versions`
