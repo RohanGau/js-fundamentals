@@ -4,6 +4,7 @@ _Last updated: 2026-12-22, dependency PRs merged to develop; guardrail rules fix
 
 ## Now
 
+- 2026-12-22: `lighthouserc.cjs` aggregates with `median`, not `median-run`; one slow run no longer fails `vitals` (JS main page measured TBT 276, 6, 1 ms and was judged on 276).
 - 2026-12-22 (uncommitted): the `.js` import rule now reads the TypeScript syntax tree (revisit at TypeScript 7). `vite`, `@types/node`, `@types/react` match DSA. `ci.yml` pnpm action label corrected. LAB not yet bumped, so `consistency` stays red. TypeScript 7 PR on hold.
 - Guardrails phase 1 (2026-12-22, on `develop`): `pnpm check` now fails a relative import in `src/` without `.js` (`scripts/check-agents.local.mjs`). `ci.yml` has a non-blocking `consistency` job (cross-repo check, siblings at `develop`). Shared `check-agents.mjs` ignores links inside inline code.
 - Brand icons (2026-12-21): `playground/public/` serves the same favicon set as rohangautam.dev and `/lab/` (copied from `frontend-architecture-lab/shared/brand/`, ADR-0009 there); linked in `playground/index.html` instead of the old inline placeholder. Do not edit them here; `pnpm consistency` in LAB checks the bytes.
@@ -38,4 +39,4 @@ _Last updated: 2026-12-22, dependency PRs merged to develop; guardrail rules fix
 
 ## Suggested commit
 
-`fix(guardrails): check imports on the syntax tree and match DSA tool versions`
+`fix(vitals): assert on the median value, not the median run`
