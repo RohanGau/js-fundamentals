@@ -4,6 +4,7 @@ _Last updated: 2026-12-23, vitals audits changed pages only.
 
 ## Now
 
+- 2026-12-23: `pnpm` 12.30.1. Settings moved to `pnpm-workspace.yaml` (pnpm 12 ignores the `pnpm` field in `package.json`): `dompurify` override, blocked build scripts, `pmOnFail: ignore` to keep the lockfile one document for GitHub. Lockfile unchanged. CONVENTIONS table not yet updated (LAB still on 10.14.0).
 - 2026-12-23: `vitals` in CI audits the playground and changed visualizers only; `vitals-weekly.yml` audits all (ADR-0003 amendment). The weekly schedule starts once it is on `main`.
 - 2026-12-22: `lighthouserc.cjs` aggregates with `median`, not `median-run`; one slow run no longer fails `vitals` (JS main page measured TBT 276, 6, 1 ms and was judged on 276).
 - 2026-12-22 (uncommitted): the `.js` import rule now reads the TypeScript syntax tree (revisit at TypeScript 7). `vite`, `@types/node`, `@types/react` match DSA. `ci.yml` pnpm action label corrected. LAB not yet bumped, so `consistency` stays red. TypeScript 7 PR on hold.
@@ -40,4 +41,4 @@ _Last updated: 2026-12-23, vitals audits changed pages only.
 
 ## Suggested commit
 
-`ci(vitals): audit changed visualizers per run, all pages weekly`
+`chore(deps): move to pnpm 12`
