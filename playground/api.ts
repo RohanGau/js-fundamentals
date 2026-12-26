@@ -1,5 +1,6 @@
 // File source for the playground shell. `import.meta.env.DEV` is a build-time constant, so each
 // build contains one implementation: the dev file API (fsPlugin.ts) or the static site below.
+import learningDocs from 'virtual:learning-docs';
 import type { FsEvent, PlaygroundSource } from '@/shell/Playground';
 
 const json = async (r: Response) => {
@@ -34,12 +35,19 @@ function staticSource(): PlaygroundSource {
   const PREFIX = '/src/';
   const strip = <T>(record: Record<string, T>) =>
     Object.fromEntries(Object.entries(record).map(([k, v]) => [k.slice(PREFIX.length), v]));
-  const files = strip(
+  const globbed = strip(
     import.meta.glob<string>(['/src/*/*/*.ts', '/src/*/*/*.md'], {
       query: '?raw',
       import: 'default',
     })
   );
+  // A Learning release, when the build has one, replaces the `.md` notes (docs/adr/0005).
+  const files = learningDocs
+    ? {
+        ...Object.fromEntries(Object.entries(globbed).filter(([k]) => !k.endsWith('.md'))),
+        ...learningDocs,
+      }
+    : globbed;
   const visualizers = Object.keys(
     strip(import.meta.glob('/src/*/*/*.html', { query: '?raw', import: 'default' }))
   );
