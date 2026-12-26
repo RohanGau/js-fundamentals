@@ -8,7 +8,7 @@ import { fsPlugin } from './playground/fsPlugin.ts';
 import { trackerPlugin } from './playground/shell/vite.ts';
 
 const VITEST_UI_PORT = 51204;
-const tracker = trackerPlugin({ file: 'docs/TRACKER.md', root: 'src/' });
+const tracker = trackerPlugin({ file: 'docs/TRACKER.md', root: 'src/', track: 'js', done: 'done' });
 
 export default defineConfig(({ command }) => ({
   // Root stays the repo root so the playground can import straight from ../src and so
