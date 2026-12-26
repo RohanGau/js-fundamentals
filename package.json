@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "check": "prettier --check . && node scripts/gate.mjs check && node scripts/check-agents.mjs",
     "verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build",
-    "test": "node scripts/gate.mjs test",
+    "test": "node --test scripts/*.test.mjs && node scripts/gate.mjs test",
     "test:watch": "vitest",
     "clean": "rm -rf dist dist-site",
     "serve": "vite",
